@@ -15,8 +15,9 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
   -> tekst NA ZEWNĄTRZ (Distance=-17).
   Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0, promień łuku 20mm.
   -> tekst NA ZEWNĄTRZ (Distance=-17).
-  Opis odsunięty o 19mm w bok, żeby nie zasłaniał wymiaru R.
-  Opis odsunięty o 9mm w bok, żeby nie zasłaniał wymiaru R.
+  Wykryto 6 lini(i) wymiarowych jako przeszkody.
+  Opis odsunięty o 19mm - prześwit 14mm.
+  Opis odsunięty o 9mm - prześwit 13mm.
 ```
 
 ### Jak czytać log
@@ -25,7 +26,9 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 |---|---|
 | `Część: płaszczyzna A x B, śruby: N, wycięcia: M` | Dane, na których oparta jest decyzja. `A` to **krótszy** wymiar — porównaj z `InsideMinShortFaceMm`. |
 | `-> tekst NA ZEWNĄTRZ` / `WEWNĄTRZ` | Wynik decyzji + użyte `Distance`. |
-| `Opis odsunięty o Xmm` | Wykryto kolizję z linią odniesienia i skorygowano. |
+| `Wykryto N lini(i) wymiarowych jako przeszkody` | Ile linii wymiarowych program bierze pod uwagę, żeby nie wepchnąć tam opisu. **`0` przy rysunku z wymiarami = coś nie działa.** |
+| `Opis odsunięty o Xmm - prześwit Ymm` | Skorygowano; `Y` to najmniejszy prześwit od czegokolwiek w nowym miejscu. |
+| `(nie udało się uzyskać pełnego prześwitu)` | Żaden z kandydatów nie dał wymaganych `MarkClearanceMm`; wybrano najlepszy. Rysunek jest ciasny — sprawdź wzrokowo. |
 | `Żaden opis nie kolidował` | Nic nie wymagało korekty. **Jeśli wizualnie nachodzą, sprawdź `LeaderCheckLengthFactor`.** |
 | `Wymiar R rozstawiony trybem awaryjnym` | Geometria zawiodła, użyto `Placing=Free`. Zbadaj dlaczego. |
 | `[DIAG] Nie udało się odczytać danych części z modelu` | Nie ma połączenia z modelem albo `SelectModelObject` nic nie zwrócił. |
@@ -142,6 +145,7 @@ wierzchu, i potrafi pokazać cudze okno zamiast Tekli.
 | Wymiar w środku, choć nie powinien | `InsideMinShortFaceMm`, `InsideRoomRadiusFactor`, liczba otworów w logu |
 | Wymiar na zewnątrz, choć mógłby w środku | to samo + sprawdź, czy `GetBooleans()` nie liczy ścięcia narożnika jako otworu |
 | Opisy nachodzą na wymiar | `LeaderCheckLengthFactor` (za krótki zasięg), potem `MarkClearanceMm` |
+| Opis odsunięty **na linię wymiarową** | sprawdź w logu `Wykryto N lini(i) wymiarowych` — jeśli `0`, nie zebrano przeszkód |
 | Opisy odjechały od otworów | `MarkClearanceMm` za duży, `MarkMaximalDistanceMm` |
 | `GetConnectionStatus()` = false przy działającej Tekli | brak `TSAppConfigPatcherTask` / zły `.exe.config` |
 | Przycisk nie reaguje na zmianę rysunku | zdarzenia niezarejestrowane — patrz log przy starcie |

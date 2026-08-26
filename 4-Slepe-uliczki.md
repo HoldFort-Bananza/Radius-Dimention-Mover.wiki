@@ -175,3 +175,24 @@ cofnięciu zmian przycisk zostawał szary i nie było jak przesunąć ponownie.
 
 **Status:** usunięte razem z całym śledzeniem stanu per rysunek. Przycisk jest
 zawsze aktywny, ponowne przesunięcie jest nieszkodliwe.
+
+---
+
+## 9. Odsuwanie opisu bez sprawdzenia, gdzie ląduje
+
+**Pomysł:** opis leżący na linii odniesienia wymiaru wystarczy przesunąć
+prostopadle do niej o brakującą różnicę, w tę stronę, w którą już jest
+odchylony.
+
+**Dlaczego nie działa:** to gwarantuje prześwit **tylko od tego jednego
+leadera**. Miejsce docelowe nie było w ogóle sprawdzane, więc opis potrafił
+wylądować **prosto na linii wymiarowej** — objaw zgłoszony jako „przenosi
+prosto w wymiar inny".
+
+**Status:** naprawione, nie porzucone. Miejsce docelowe jest teraz oceniane
+względem linii wymiarowych, pozostałych opisów i pozostałych leaderów, a
+wybierane jest najmniejsze przesunięcie dające prześwit od wszystkiego.
+Szczegóły: [Algorytm → Wybór miejsca docelowego](2-Algorytm).
+
+**Wniosek na przyszłość:** przy każdym automatycznym przesuwaniu czegokolwiek
+na rysunku sprawdzaj **miejsce docelowe**, nie tylko to, od czego uciekasz.

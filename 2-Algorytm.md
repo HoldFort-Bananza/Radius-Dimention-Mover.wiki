@@ -158,23 +158,59 @@ deficit = needed − lateral
 - `along < 0` → opis jest za łukiem, nie koliduje → pomiń
 - `along > długość` → opis jest dalej niż sprawdzany odcinek → pomiń
 - `deficit ≤ 0` → jest dość miejsca → pomiń
-- inaczej → **przesuń prostopadle do linii dokładnie o `deficit`**
+- inaczej → trzeba go odsunąć
+
+### Wybór miejsca docelowego
+
+**Nie wystarczy przesunąć prostopadle o `deficit`.** Pierwsza wersja tak
+robiła — zawsze w tę stronę, w którą opis już był odchylony — i nie patrzyła,
+co jest w miejscu docelowym. Potrafiła wepchnąć opis **prosto w linię
+wymiarową**.
+
+Teraz miejsce docelowe jest oceniane względem realnych przeszkód z rysunku:
+
+| Przeszkoda | Skąd |
+|---|---|
+| linie wymiarowe | `StraightDimension.StartPoint/EndPoint` + odsunięcie |
+| pozostałe opisy | `Mark.GetAxisAlignedBoundingBox()` |
+| pozostałe linie odniesienia | `LeaderRay` z etapu 2 |
+
+Kandydaci: **obie** strony prostopadłej × wielokrotności brakującej różnicy
+(`1,0`, `1,6`, `2,4`, `3,5`). Wygrywa **najmniejsze** przesunięcie, które daje
+wymagany prześwit od wszystkiego. Jeśli żadne go nie daje — wybierane jest to z
+największym prześwitem, a log to zaznacza.
+
+Ocena to arytmetyka na danych **już wczytanych** z API — zero dodatkowych
+zapytań do Tekli, więc etap nadal jest jednym przejściem i działa natychmiast.
 
 ```csharp
-mark.InsertionPoint = new Point(p.X + pushX, p.Y + pushY, p.Z);
+mark.InsertionPoint = new Point(p.X + bestDx, p.Y + bestDy, p.Z);
 ```
 
-Dwa niuanse:
+### Skąd biorą się linie wymiarowe
 
-1. **Prześwit liczony z przekątnej** opisu, nie z wysokości — linia odniesienia
-   może biec pod dowolnym kątem, a wtedy „w poprzek" opisu jest właśnie
-   przekątna.
-2. **Przesunięty opis dostaje `IsFixed = true`.** Bez tego Tekla przy
+`StraightDimension.StartPoint/EndPoint` to punkty leżące **na części** (dla
+blachy 175 × 168 wychodziły punkty typu `(0,−64)`, `(174.7,−84)`), a sama linia
+wymiarowa jest odsunięta od nich **prostopadle** o `Distance` **zestawu**.
+Stronę odsunięcia wybieramy tak, żeby linia wypadła dalej od środka części —
+środek przybliżamy średnią wszystkich punktów pomiarowych.
+
+⚠️ Odsunięcie bierzemy z `StraightDimensionSet.Distance`, **nie** z
+`Distance` pojedynczych wymiarów w łańcuchu — tam ta wartość znaczy coś innego
+(na blachy 175 mm dawała 196 mm, bliżej długości mierzonego odcinka).
+
+### Trzy niuanse
+
+1. **Opisy traktowane jako okręgi** o promieniu równym połowie przekątnej
+   obrysu. Upraszcza wszystko do odległości punkt–odcinek, a dla małych bloków
+   tekstu jest wystarczająco dokładne.
+2. **Prześwit liczony z przekątnej**, nie z wysokości — linia odniesienia może
+   biec pod dowolnym kątem, a wtedy „w poprzek" opisu jest właśnie przekątna.
+3. **Przesunięty opis dostaje `IsFixed = true`.** Bez tego Tekla przy
    najbliższej okazji przeliczyłaby jego pozycję i przesunięcie by zniknęło.
 
-Ponieważ przesuwamy **tylko w bok i tylko o brakującą różnicę**, opis zostaje
-przy swoim otworze. Na rzeczywistym rysunku wyszło 9 mm i 19 mm — dokładnie
-takie delikatne korekty.
+Ponieważ wybieramy najmniejsze wystarczające przesunięcie, opis zostaje przy
+swoim otworze. Na rzeczywistym rysunku wychodziły korekty rzędu 9–19 mm.
 
 > **Dlaczego sprawdzany odcinek jest długi** (`LeaderCheckLengthFactor = 1,5`
 > × rozmiar części): API nie podaje pozycji tekstu, a tekst ląduje znacznie
