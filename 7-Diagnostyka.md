@@ -25,6 +25,7 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 | Linia | Co mówi |
 |---|---|
 | `Część: płaszczyzna A x B, śruby: N, wycięcia: M` | Dane, na których oparta jest decyzja. `A` to **krótszy** wymiar — porównaj z `InsideMinShortFaceMm`. |
+| `Droga do środka przecina inny wymiar` | Warunki rozmiarowe dopuszczały środek, ale linia odniesienia weszłaby w wymiar — przekierowano na zewnątrz. |
 | `-> tekst NA ZEWNĄTRZ` / `WEWNĄTRZ` | Wynik decyzji + użyte `Distance`. |
 | `Wykryto N lini(i) wymiarowych jako przeszkody` | Ile linii wymiarowych program bierze pod uwagę, żeby nie wepchnąć tam opisu. **`0` przy rysunku z wymiarami = coś nie działa.** |
 | `Opis odsunięty o Xmm - prześwit Ymm` | Skorygowano; `Y` to najmniejszy prześwit od czegokolwiek w nowym miejscu. |
@@ -143,6 +144,7 @@ wierzchu, i potrafi pokazać cudze okno zamiast Tekli.
 | Wszystkie wymiary po złej stronie | `OutwardSign` |
 | Wymiary za daleko / za blisko | `OutsideFraction` |
 | Wymiar w środku, choć nie powinien | `InsideMinShortFaceMm`, `InsideRoomRadiusFactor`, liczba otworów w logu |
+| Tekst wymiaru R **na innym wymiarze** | sprawdź `Wykryto N lini(i) wymiarowych` — jeśli `0`, test przecięcia nie ma z czym porównywać |
 | Wymiar na zewnątrz, choć mógłby w środku | to samo + sprawdź, czy `GetBooleans()` nie liczy ścięcia narożnika jako otworu |
 | Opisy nachodzą na wymiar | `LeaderCheckLengthFactor` (za krótki zasięg), potem `MarkClearanceMm` |
 | Opis odsunięty **na linię wymiarową** | sprawdź w logu `Wykryto N lini(i) wymiarowych` — jeśli `0`, nie zebrano przeszkód |

@@ -95,12 +95,34 @@ bool insideAllowed = facts.HoleCount == 0 && roomInside;
   ogranicza, czy tekst się zmieści. Nie największy wymiar bryły: blacha
   65,5 × 180,8 bez otworów była przez to wyrzucana na zewnątrz, choć miejsca
   było dość.
-- **Próg bezwzględny `InsideMinShortFaceMm`** — istnieje, bo `Distance` nie
-  przekłada się wprost na odległość tekstu. Obecnie **60 mm**; przy tej
-  wartości na blachy 66 × 181 oba wymiary R przelatują na skos przez materiał
-  i lądują **pod** blachą. Wariant bezpieczny to 120 mm. Patrz
+- **Próg bezwzględny `InsideMinShortFaceMm`** — obecnie **60 mm**. Zgrubny
+  filtr; sam z siebie nie wystarcza (patrz niżej).
   [Parametry](5-Parametry#insideminshortfacemm--najbardziej-wrażliwa-stała)
-  i [Ograniczenia](8-Ograniczenia#umieszczanie-wewnątrz-części).
+
+### Sprawdzenie, czy droga do środka jest wolna
+
+Warunki rozmiarowe nie wyłapują najważniejszego przypadku: na blachy
+**66 × 181** bez otworów, przechodzącej wszystkie progi, oba teksty
+`R 13.50` lądowały dokładnie **na wymiarze długości „181"**. Linia
+odniesienia biegnie z górnego narożnika na skos przez materiał i wychodzi
+dolną krawędzią — prosto w wymiar pod blachą.
+
+Dlatego przed wpuszczeniem tekstu do środka sprawdzamy, czy półprosta
+prowadząca do wnętrza **nie przecina żadnej linii wymiarowej**:
+
+```csharp
+if (CrossesAnySegment(insideRay, obstacles))
+{
+    insideAllowed = false;   // tekst idzie na zewnątrz
+}
+```
+
+To zwykłe przecięcie odcinków (znaki iloczynów wektorowych). **To sprawdzenie
+jest istotniejsze niż progi rozmiarowe** — działa niezależnie od tego, jak
+ustawiony jest `InsideMinShortFaceMm`.
+
+Linie wymiarowe zbierane są **raz, na starcie** (nie zmieniają się przy
+rozstawianiu wymiarów R) i ta sama lista służy potem do odsuwania opisów.
 
 ### 2d. Ustawienie odległości
 

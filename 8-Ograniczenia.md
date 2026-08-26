@@ -61,9 +61,13 @@ skos i wylądowały **pod** blachą, jeden na drugim i na wymiarze długości.
 Zmierzone: tekst odjechał od łuku ~100 mm przy `Distance = 23`, a blacha ma
 66 mm wysokości.
 
-**Wartość 60 mm jest ustawiona świadomie, na życzenie.** Wariant bezpieczny to
-`120.0` — wtedy w środku zostają tylko szerokie blachy (np. 538 × 141), gdzie
-takie przestrzelenie nie wyprowadza tekstu poza obrys.
+**Wartość 60 mm jest ustawiona świadomie, na życzenie.** Wariant
+konserwatywny to `120.0`.
+
+Ten konkretny przypadek jest już jednak wyłapywany inaczej i lepiej: przed
+wpuszczeniem tekstu do środka program sprawdza, czy droga tam **nie przecina
+innej linii wymiarowej** — i jeśli przecina, wysyła tekst na zewnątrz
+niezależnie od progu. Patrz [Algorytm](2-Algorytm).
 
 **Co by to naprawiło:** znajomość pozycji tekstu. Bez niej jedyne obejście, jakie
 widzę, to zrezygnować z `Distance` i wstawiać własny obiekt tekstowy w
