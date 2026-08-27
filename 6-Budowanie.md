@@ -74,51 +74,82 @@ do gita.
 
 ## Wydawanie nowej wersji
 
-Aktualnie wszystko wisi pod jednym tagiem **v1.0** i instalator jest w nim
-podmieniany. Krok po kroku:
+Każda wersja ma **własny tag i własny release**. Nie podmieniamy pliku pod już
+opublikowanym tagiem — kto pobrał `v1.0`, ma dostać dokładnie to, co wtedy było.
+
+Aktualnie: **v1.1** (release id `377716619`), tag na czubku `main`.
+
+### Krok po kroku
 
 ```bash
-# 1. zamknij program, zbuduj
+# 1. podnieś wersję w instalatorze
+#    installer/setup.iss:  #define MyAppVersion "1.2"
+
+# 2. zamknij program, zbuduj
 taskkill /F /IM RadiusDimensionMover.exe
 dotnet build RadiusDimensionMover.csproj -c Debug -p:Platform=x64
 
-# 2. instalator
+# 3. instalator (nazwa pliku bierze się z MyAppVersion)
 cd installer && ISCC.exe setup.iss && cd ..
 
-# 3. commit + push
-git add -A
-git commit -m "..."
-git push origin main
+# 4. commit + push - tag MUSI wskazywać na to, co wydajesz
+git add -A && git commit -m "Release as v1.2" && git push origin main
 ```
 
-Potem podmiana pliku w release. Token bierzemy z magazynu poświadczeń gita —
+Potem release przez API. Token bierzemy z magazynu poświadczeń gita —
 **nigdy nie wpisujemy go do polecenia ani nie logujemy**:
 
 ```bash
-GH_TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill \
-  | grep '^password=' | cut -d= -f2-)
+GH_TOKEN=$(printf 'protocol=https
+host=github.com
 
-# id istniejącego pliku
-ASSET=$(curl -s "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases/376444525" \
-  | python -c "import sys,json; print(json.load(sys.stdin)['assets'][0]['id'])")
+' | git credential fill   | grep '^password=' | cut -d= -f2-)
+SHA=$(git rev-parse HEAD)
 
-# usuń stary, wgraj nowy
-curl -X DELETE -H "Authorization: token $GH_TOKEN" \
-  "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases/assets/$ASSET"
+# utwórz release na TYM commicie
+curl -X POST -H "Authorization: token $GH_TOKEN"   -d "{\"tag_name\":\"v1.2\",\"target_commitish\":\"$SHA\",\"name\":\"v1.2\",\"body\":\"...\"}"   "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases"
 
-curl -X POST -H "Authorization: token $GH_TOKEN" \
-  -H "Content-Type: application/octet-stream" \
-  --data-binary @"installer/output/RadiusDimensionMover-Setup-v1.0.exe" \
-  "https://uploads.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases/376444525/assets?name=RadiusDimensionMover-Setup-v1.0.exe"
+# id nowego release
+RID=$(curl -s "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases/tags/v1.2"   | grep -m1 '"id":' | grep -oE '[0-9]+')
+
+# wgraj instalator
+curl -X POST -H "Authorization: token $GH_TOKEN"   -H "Content-Type: application/octet-stream"   --data-binary @"installer/output/RadiusDimensionMover-Setup-v1.2.exe"   "https://uploads.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases/$RID/assets?name=RadiusDimensionMover-Setup-v1.2.exe"
 
 unset GH_TOKEN
 ```
 
-Release **376444525** = tag `v1.0`. Link do pobrania nie zmienia się przy
-podmianie pliku.
+Na koniec sprawdź, że tag faktycznie wskazuje na wydany commit:
 
-Jeśli kiedyś dojdzie prawdziwa wersja 2.0: podnieś `MyAppVersion` w
-`setup.iss`, utwórz nowy tag i nowy release, i zaktualizuj to ID.
+```bash
+curl -s "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/git/ref/tags/v1.2"
+git log --oneline -1
+```
+
+### ⚠️ Zainstalowana kopia to nie to samo co zbudowana
+
+Skrót z pulpitu i Menu Start celuje w
+`%LOCALAPPDATA%\Programs\RadiusDimensionMover\`, a **nie** w
+`bind\Debug
+et48\`. Przebudowanie projektu ani podmiana pliku w release
+**nie aktualizują** zainstalowanej kopii — trzeba albo uruchomić instalator,
+albo skopiować pliki:
+
+```bash
+cp bin/x64/Debug/net48/RadiusDimensionMover.exe        ~/AppData/Local/Programs/RadiusDimensionMover/
+cp bin/x64/Debug/net48/RadiusDimensionMover.exe.config ~/AppData/Local/Programs/RadiusDimensionMover/
+```
+
+Biblioteki Tekli są tam już z pierwszej instalacji, więc kopiowanie samego
+`.exe` i `.exe.config` wystarcza. To realna pułapka: przez cały czas
+testowania program działał z folderu projektu, a skrót na pulpicie uruchamiał
+wersję sprzed wielu poprawek.
+
+### Stare release
+
+- `v1.0` — poprzednia wersja, zostawiona jako historia.
+- `Main` / „First Release" — **śmieciowy**, z 25.08: goły `.exe` bez bibliotek
+  Tekli, więc nie zadziała u nikogo, kto go pobierze. Zostawiony świadomie,
+  ale nie linkuj do niego.
 
 ## Dokumentacja (ta wiki)
 
