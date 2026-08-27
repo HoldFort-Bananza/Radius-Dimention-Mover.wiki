@@ -1,5 +1,17 @@
 # 4. Ślepe uliczki
 
+> ### ⚠️ Zacznij od tego
+> Największy koszt w historii tego projektu wziął się nie z żadnego podejścia
+> niżej, a z **jednej pomyłki w jednostkach**: `RadiusDimension.Distance` jest
+> w mm **na papierze**, a program zapisywał tam wartości policzone w modelu —
+> czyli 5× za dużo na rysunku 1:5. Skutki (tekst przelatujący na drugą stronę
+> części, sztuczny próg 120 mm, długie leadery) były przez wiele iteracji
+> tłumaczone jako „ograniczenie API, którego nie da się obejść".
+>
+> **Wniosek:** gdy liczba jest konsekwentnie o stały czynnik za duża, sprawdź
+> jednostki, zanim uznasz że czegoś nie da się zrobić. Patrz
+> [Fakty o API](3-API-Tekli).
+
 **Przeczytaj to przed zmianami w rozstawianiu.** Każde podejście niżej zostało
 zaimplementowane i przetestowane na żywych rysunkach. Wszystkie zawiodły, z
 konkretnych powodów. Bez tej listy łatwo powtórzyć kilka dni pracy.

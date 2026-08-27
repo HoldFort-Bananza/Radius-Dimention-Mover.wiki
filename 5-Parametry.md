@@ -14,7 +14,9 @@ kliknięcie, bez podawania zmiennych".
 | `InsideRoomRadiusFactor` | `3.0` | Wewnątrz tylko gdy krótszy wymiar płaszczyzny ≥ 3× promień łuku. |
 | `InsideMinShortFaceMm` | `60.0` | Wewnątrz tylko gdy krótszy wymiar płaszczyzny ≥ 60 mm. |
 | `InsideFraction` | `0.35` | Głębokość wejścia w część = ułamek **krótszego** wymiaru płaszczyzny. |
-| `OutsideFraction` | `0.10` | Odległość na zewnątrz = ułamek **dłuższego** wymiaru płaszczyzny. |
+| `OutsideClearancePaperMm` | `8.0` | Prześwit **na papierze** za najdalszą linią wymiarową. |
+| `OutsideFallbackPaperMm` | `10.0` | Odsunięcie na papierze, gdy w tym kierunku nie ma żadnej linii wymiarowej. |
+| `OutsideCorridorFraction` | `0.5` | Połowa szerokości korytarza (× krótszy wymiar płaszczyzny), w którym szukamy linii wymiarowych. |
 
 ### `OutwardSign` — kiedy zmienić
 
@@ -25,40 +27,44 @@ konwencja jest globalna.
 Wartość ustalona empirycznie: API nie pozwala jej wyliczyć, ale kilkanaście
 niezależnych pomiarów na trzech rysunkach dało za każdym razem ten sam wynik.
 
-### `InsideMinShortFaceMm` — najbardziej wrażliwa stała
+### `InsideMinShortFaceMm`
 
-Decyduje, jak wąska blacha jeszcze dostaje wymiar w środku.
+Zgrubny filtr „czy blacha jest dość szeroka, żeby tekst miał gdzie usiąść".
 
 | Wartość | Skutek |
 |---|---|
-| `60.0` (**obecnie**) | Wąskie blachy też idą do środka. Wybrane świadomie — patrz ostrzeżenie niżej. |
-| `120.0` | Wewnątrz tylko szerokie blachy (np. 538 × 141). Wariant bezpieczny. |
-| bardzo duża (np. `9999`) | Praktycznie wyłącza umieszczanie wewnątrz. |
+| `60.0` (**obecnie**) | Wąskie blachy też mogą dostać tekst w środku. |
+| `120.0` | Tylko szerokie blachy. |
+| bardzo duża | Praktycznie wyłącza umieszczanie wewnątrz. |
 
-⚠️ **Znany skutek ustawienia 60 mm.** Na blachy **66 × 181 bez otworów** oba
-wymiary R przelatują na skos przez materiał i lądują **pod** blachą, jeden na
-drugim i na wymiarze długości. Sprawdzone na żywym rysunku.
+Historycznie musiał wynosić 120 mm, ale **tylko dlatego, że `Distance` było
+zapisywane w złych jednostkach** i tekst przelatywał pięciokrotnie za daleko.
+Po poprawce jednostek właściwym zabezpieczeniem jest sprawdzenie, czy droga do
+środka nie przecina innego wymiaru — patrz [Algorytm](2-Algorytm). Ten próg
+jest już tylko dodatkiem.
 
-Przyczyna nie leży w tej stałej: `Distance` nie przekłada się wprost na
-odległość tekstu — przy `Distance = 23` tekst odjechał od łuku ~100 mm, a
-blacha ma tylko 66 mm wysokości, więc kierunek „do środka" z górnego narożnika
-wychodzi dolną krawędzią. Wartość `120.0` to próg, przy którym takie
-przestrzelenie zostaje w obrysie.
+### `InsideFraction`
 
-Jeśli zobaczysz teksty wymiarów pod częścią albo nachodzące na siebie —
-podnieś tę stałą do `120.0`. Szersze wyjaśnienie:
-[Ograniczenia](8-Ograniczenia#umieszczanie-wewnątrz-części).
+Ułamek **krótszego wymiaru płaszczyzny** (w modelu). Na blachy 141 mm
+szerokości daje ~49 mm — tekst siedzi w środku przy narożniku.
 
-### `InsideFraction` / `OutsideFraction`
+### `OutsideClearancePaperMm` i spółka
 
-Ułamki **rzeczywistego rozmiaru części** z modelu, nie mm. Dzięki temu ta sama
-wartość działa na detalu 5:1 i na blachy 1:5.
+Odległość na zewnątrz **nie jest** ułamkiem rozmiaru części: wynika z tego,
+dokąd sięgają linie wymiarowe w danym kierunku (rzut ich końców na kierunek
+„na zewnątrz"), plus ten stały prześwit **na papierze**.
 
-- `OutsideFraction = 0.10` na blachy 175 mm daje ~18 mm — tuż za opisem
-  elementu. To wartość dobrana na rzeczywistych rysunkach i zaakceptowana.
-- `InsideFraction = 0.35` na blachy 141 mm szerokości daje ~49 mm.
+Dlaczego na papierze: `Distance` przyjmuje mm na papierze, a czytelność
+rysunku też jest kwestią papieru, nie rozmiaru blachy. Wcześniejszy ułamek
+rozmiaru części dawał na blachy 175 mm 3,5 mm na papierze — tekst na konturze.
 
----
+- za mało → tekst blisko łańcuchów wymiarowych
+- za dużo → niepotrzebnie długie leadery
+
+`OutsideCorridorFraction` decyduje, które linie wymiarowe „dotyczą" tego
+wymiaru. Za wąski korytarz → program nie zauważy łańcucha i tekst wyląduje na
+nim; za szeroki → weźmie pod uwagę linie z drugiego końca części i odsunie
+tekst za daleko.
 
 ## Odsuwanie opisów od linii odniesienia
 

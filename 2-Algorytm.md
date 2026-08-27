@@ -36,9 +36,10 @@ papierze, więc opis zostaje przy swoim otworze.
 
 ### 2a. Geometria łuku
 
-`RadiusDimension` daje trzy punkty leżące na łuku: `ArcPoint1/2/3`
-(jednostki modelu — ta sama przestrzeń co `Distance`). Z nich liczymy środek
-okręgu wzorem na **circumcenter**:
+`RadiusDimension` daje trzy punkty leżące na łuku: `ArcPoint1/2/3` — w
+jednostkach **modelu** (uwaga: `Distance` w tej samej klasie jest w mm na
+**papierze**, patrz 2d). Z nich liczymy środek okręgu wzorem na
+**circumcenter**:
 
 ```
 d  = 2·( ax·(by−cy) + bx·(cy−ay) + cx·(ay−by) )
@@ -97,7 +98,7 @@ bool insideAllowed = facts.HoleCount == 0 && roomInside;
   było dość.
 - **Próg bezwzględny `InsideMinShortFaceMm`** — obecnie **60 mm**. Zgrubny
   filtr; sam z siebie nie wystarcza (patrz niżej).
-  [Parametry](5-Parametry#insideminshortfacemm--najbardziej-wrażliwa-stała)
+  [Parametry](5-Parametry)
 
 ### Sprawdzenie, czy droga do środka jest wolna
 
@@ -126,33 +127,53 @@ rozstawianiu wymiarów R) i ta sama lista służy potem do odsuwania opisów.
 
 ### 2d. Ustawienie odległości
 
-```csharp
-// wewnątrz
-distance = -OutwardSign * facts.FaceShortMm * InsideFraction;   // 0,35 × krótszy wymiar
+**Wewnątrz** — ułamek krótszego wymiaru płaszczyzny, żeby tekst nie wyszedł
+obrysem po przeciwnej stronie:
 
-// na zewnątrz
-distance =  OutwardSign * facts.FaceLongMm  * OutsideFraction;  // 0,10 × dłuższy wymiar
+```csharp
+distance = -OutwardSign * facts.FaceShortMm * InsideFraction;   // 0,35 × krótszy wymiar
 ```
 
-Odległości są **ułamkiem rzeczywistego rozmiaru części**, nie stałymi
-milimetrami — inaczej ta sama liczba znaczyłaby zupełnie coś innego na detalu
-5:1 niż na blachy 1:5.
-
-`OutwardSign = -1` to znak `Distance` odpowiadający kierunkowi na zewnątrz.
-Ustalony empirycznie (API nie pozwala go wyliczyć) — kilkanaście niezależnych
-pomiarów na trzech rysunkach dało za każdym razem ten sam wynik.
-
-Zapis to jedno `Modify()`:
+**Na zewnątrz** — tuż za tym, dokąd sięga opis elementu. Liczone z
+rzeczywistych współrzędnych linii wymiarowych: rzut ich końców na kierunek „na
+zewnątrz", w korytarzu wokół leadera, plus stały prześwit na papierze:
 
 ```csharp
+double reachModel = OutermostDimensionReach(arcPoint, dir, corridor, obstacles);
+double outsidePaper = reachModel > 0
+    ? reachModel / scale + OutsideClearancePaperMm   // 8 mm na papierze
+    : OutsideFallbackPaperMm;                        // gdy nic nie ma w tym kierunku
+```
+
+Odległość na zewnątrz **nie jest** ułamkiem rozmiaru części — to, jak daleko
+trzeba odejść, zależy od tego, dokąd sięga opis, a nie od tego, jak duża jest
+blacha. Ułamek rozmiaru dawał na blachy 175 mm 3,5 mm na papierze i tekst
+siadał na konturze.
+
+### ⚠️ Zapis: `Distance` jest w mm na PAPIERZE
+
+Wszystko wyżej policzone jest w jednostkach **modelu**. `Distance` przyjmuje
+milimetry **na papierze**, więc przed zapisem trzeba podzielić przez skalę
+widoku:
+
+```csharp
+double paperDistance = distance / scale;
+
 attrs.Placing = new DimensionSetBaseAttributes.DimensionPlacingAttributes(
     DimensionSetBaseAttributes.Placings.Fixed,
     new PlacingDirectionAttributes(true, true),
-    new PlacingDistanceAttributes(2.0, Math.Abs(distance)));
+    new PlacingDistanceAttributes(2.0, Math.Abs(paperDistance)));
 rd.Attributes = attrs;
-rd.Distance = distance;
+rd.Distance = paperDistance;
 rd.Modify();
 ```
+
+Pominięcie tego dzielenia daje błąd równy skali rysunku i było przyczyną
+większości problemów w historii tego projektu — patrz
+[Fakty o API](3-API-Tekli).
+
+`OutwardSign = -1` to znak `Distance` odpowiadający kierunkowi na zewnątrz.
+Ustalony empirycznie (API nie pozwala go wyliczyć).
 
 Tryb **`Fixed`**, nie `Free` — tylko wtedy nasza wyliczona wartość jest
 respektowana. `Free` sam wybiera stronę i jej nie da się narzucić

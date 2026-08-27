@@ -12,9 +12,11 @@ Aktywny rysunek: Einzelteil Blech
 Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
   Dociągnięto 5 opis(ów) bliżej elementu (zakres 10-60mm na papierze).
   Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0, promień łuku 20mm.
-  -> tekst NA ZEWNĄTRZ (Distance=-17).
+  -> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają 79mm, prześwit 8mm na papierze.
+     (Distance na papierze = -23,8 przy skali 5)
   Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0, promień łuku 20mm.
-  -> tekst NA ZEWNĄTRZ (Distance=-17).
+  -> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają 79mm, prześwit 8mm na papierze.
+     (Distance na papierze = -23,8 przy skali 5)
   Wykryto 6 lini(i) wymiarowych jako przeszkody.
   Opis odsunięty o 19mm - prześwit 14mm.
   Opis odsunięty o 9mm - prześwit 13mm.
@@ -26,7 +28,8 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 |---|---|
 | `Część: płaszczyzna A x B, śruby: N, wycięcia: M` | Dane, na których oparta jest decyzja. `A` to **krótszy** wymiar — porównaj z `InsideMinShortFaceMm`. |
 | `Droga do środka przecina inny wymiar` | Warunki rozmiarowe dopuszczały środek, ale linia odniesienia weszłaby w wymiar — przekierowano na zewnątrz. |
-| `-> tekst NA ZEWNĄTRZ` / `WEWNĄTRZ` | Wynik decyzji + użyte `Distance`. |
+| `-> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają Xmm` | Jak daleko sięga opis elementu w tym kierunku — na tej podstawie liczona jest odległość. `(brak w tym kierunku)` = użyto wartości zapasowej. |
+| `(Distance na papierze = X przy skali S)` | Faktycznie zapisana wartość. `Distance` jest w mm **na papierze** — jeśli wygląda 5× za duża, sprawdź konwersję. |
 | `Wykryto N lini(i) wymiarowych jako przeszkody` | Ile linii wymiarowych program bierze pod uwagę, żeby nie wepchnąć tam opisu. **`0` przy rysunku z wymiarami = coś nie działa.** |
 | `Opis odsunięty o Xmm - prześwit Ymm` | Skorygowano; `Y` to najmniejszy prześwit od czegokolwiek w nowym miejscu. |
 | `(nie udało się uzyskać pełnego prześwitu)` | Żaden z kandydatów nie dał wymaganych `MarkClearanceMm`; wybrano najlepszy. Rysunek jest ciasny — sprawdź wzrokowo. |
@@ -142,7 +145,7 @@ wierzchu, i potrafi pokazać cudze okno zamiast Tekli.
 | Objaw | Gdzie szukać |
 |---|---|
 | Wszystkie wymiary po złej stronie | `OutwardSign` |
-| Wymiary za daleko / za blisko | `OutsideFraction` |
+| Wymiary za daleko / za blisko | `OutsideClearancePaperMm`, potem `OutsideCorridorFraction` |
 | Wymiar w środku, choć nie powinien | `InsideMinShortFaceMm`, `InsideRoomRadiusFactor`, liczba otworów w logu |
 | Tekst wymiaru R **na innym wymiarze** | sprawdź `Wykryto N lini(i) wymiarowych` — jeśli `0`, test przecięcia nie ma z czym porównywać |
 | Wymiar na zewnątrz, choć mógłby w środku | to samo + sprawdź, czy `GetBooleans()` nie liczy ścięcia narożnika jako otworu |

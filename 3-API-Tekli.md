@@ -11,7 +11,7 @@ To najczęstsze źródło błędów w tym projekcie. Nie ma jednej konwencji:
 
 | Właściwość | Jednostka | Uwagi |
 |---|---|---|
-| `RadiusDimension.Distance` | **model** | |
+| `RadiusDimension.Distance` | **PAPIER** | ⚠️ inaczej niż `ArcPoint*` w tej samej klasie |
 | `RadiusDimension.ArcPoint1/2/3` | **model** | ta sama przestrzeń co `Distance` |
 | `StraightDimension.StartPoint/EndPoint` | **model** | punkty leżące **na części** |
 | `Solid.MinimumPoint/MaximumPoint` | **model** | |
@@ -22,6 +22,30 @@ To najczęstsze źródło błędów w tym projekcie. Nie ma jednej konwencji:
 
 **Dowód na rozbieżność:** blacha o długości 538 mm w modelu miała bbox widoku
 o szerokości 148 mm przy skali 1:5.
+
+### ⚠️ Najważniejsza pułapka: `Distance` jest w mm na PAPIERZE
+
+`RadiusDimension.Distance` przyjmuje milimetry **na papierze**, mimo że
+`ArcPoint1/2/3` w **tej samej klasie** są w jednostkach modelu. Dwie różne
+jednostki w jednym obiekcie.
+
+Zapisanie tam wartości policzonej w modelu daje błąd równy skali rysunku —
+na 1:5 pięciokrotny. Zmierzone objawy, zanim to wyszło:
+
+| Ustawione `Distance` | Gdzie wylądował tekst | Skala |
+|---|---|---|
+| 49 | ~200 mm od łuku | 1:5 |
+| 23 | ~100 mm od łuku | 1:5 |
+
+Za każdym razem ≈ 5×, czyli dokładnie skala widoku.
+
+**To jedna pomyłka była przyczyną całej serii objawów**, z którymi walczono
+kilka dni: „umieszczanie wewnątrz" nigdy nie trafiało w środek części (tekst
+przelatywał na drugą stronę), próg 120 mm szerokości istniał tylko po to, żeby
+to maskować, a leadery na zewnątrz były pięciokrotnie za długie.
+
+Poprawnie: licz w jednostkach modelu, a przed zapisem podziel przez
+`View.Attributes.Scale`.
 
 Praktyczna konsekwencja: jeśli w kodzie chcesz wyrazić „X mm na papierze",
 podziel przez `scale` przed wysłaniem do API. Tak działa etap dociągania opisów

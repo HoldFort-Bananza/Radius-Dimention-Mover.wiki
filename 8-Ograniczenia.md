@@ -18,27 +18,31 @@ wynika z jednego korzenia.
 Program ustawia `Distance` i **nie ma jak sprawdzić wyniku**. To nie jest
 kwestia niedopracowania — takiej metody po prostu nie ma w API.
 
-### Konsekwencja 1: `Distance` to nie odległość tekstu
+### To NIE jest konsekwencja: „`Distance` to nie odległość tekstu"
 
-Zmierzone na żywych rysunkach:
+Przez pewien czas w tej dokumentacji stało, że `Distance` w ogóle nie
+przekłada się na odległość tekstu i że nie da się tego skalibrować. **To było
+błędne.** Przekłada się wprost — tylko jest w milimetrach **na papierze**, a
+program zapisywał tam wartości policzone w modelu, więc wszystko było
+przestrzelone o skalę rysunku.
 
-| Rysunek | `Distance` | Gdzie faktycznie wylądował tekst |
-|---|---|---|
-| blacha 66 × 181 | 23 | ~100 mm od łuku |
-| blacha 175 × 168 | 17 | opis stykający się z tekstem leżał ~140 mm wzdłuż promienia |
+Zmierzone „niewytłumaczalne" wyniki (`Distance = 49` → tekst ~200 mm,
+`Distance = 23` → ~100 mm przy skali 1:5) to po prostu mnożnik 5.
 
-Zależności nie udało się ustalić — bez odczytu pozycji nie ma czego
-kalibrować. Dlatego wszystkie liczby dotyczące pozycji tekstu są
-oszacowaniami dobranymi na rzeczywistych rysunkach, a nie wyliczeniami.
+Szczegóły: [Fakty o API → Distance jest w mm na PAPIERZE](3-API-Tekli).
 
-### Konsekwencja 2: znak „na zewnątrz" jest stałą w kodzie
+Wniosek metodyczny: „tego nie da się ustalić" warto traktować jako hipotezę do
+podważenia, a nie wynik. Tutaj kosztowało to kilka dni obchodzenia problemu,
+którego nie było.
+
+### Konsekwencja: znak „na zewnątrz" jest stałą w kodzie
 
 `OutwardSign = -1.0` ustalono empirycznie (kilkanaście pomiarów na trzech
 rysunkach, zawsze ten sam wynik). Gdyby na jakiejś wersji Tekli konwencja była
 odwrotna, wszystkie wymiary poszłyby w złą stronę i trzeba by zmienić jedną
 liczbę.
 
-### Konsekwencja 3: zasięg sprawdzania kolizji jest przeszacowany
+### Konsekwencja: zasięg sprawdzania kolizji jest przeszacowany
 
 `LeaderCheckLengthFactor = 1,5` × rozmiar części. Wynika wprost z tego, że nie
 wiemy, gdzie kończy się linia odniesienia. Skutek uboczny: teoretycznie może
@@ -49,32 +53,22 @@ nieszkodliwe — odsunięcie jest prostopadłe i tylko o brakującą różnicę.
 
 ## Umieszczanie wewnątrz części
 
-Wymiar zostaje w środku, gdy część nie ma otworów, a krótszy wymiar
-płaszczyzny przekracza `InsideMinShortFaceMm` — **obecnie 60 mm**.
+Wymiar zostaje w środku, gdy część **nie ma otworów**, krótszy wymiar
+płaszczyzny przekracza `InsideMinShortFaceMm` (obecnie **60 mm**) i jest co
+najmniej 3× większy od promienia, **oraz droga do środka nie przecina innej
+linii wymiarowej**.
 
-⚠️ **Przy 60 mm wąskie blachy wychodzą źle.** Ujemny `Distance` nie oznacza
-„bliżej, w głąb materiału" — przenosi tekst na przeciwną stronę środka okręgu.
-Przy zaokrągleniu narożnika daje to długą linię odniesienia przez część. Na
-blachy **66 × 181** (bez otworów, `Distance = 23`) oba wymiary R przeleciały na
-skos i wylądowały **pod** blachą, jeden na drugim i na wymiarze długości.
+To ostatnie sprawdzenie jest właściwym zabezpieczeniem. Progi rozmiarowe są
+tylko zgrubnym filtrem — dawniej `InsideMinShortFaceMm` musiał wynosić 120 mm,
+ale wyłącznie dlatego, że `Distance` było zapisywane w złych jednostkach i
+tekst przelatywał pięciokrotnie za daleko. Po poprawce jednostek próg przestał
+być tą linią obrony.
 
-Zmierzone: tekst odjechał od łuku ~100 mm przy `Distance = 23`, a blacha ma
-66 mm wysokości.
-
-**Wartość 60 mm jest ustawiona świadomie, na życzenie.** Wariant
-konserwatywny to `120.0`.
-
-Ten konkretny przypadek jest już jednak wyłapywany inaczej i lepiej: przed
-wpuszczeniem tekstu do środka program sprawdza, czy droga tam **nie przecina
-innej linii wymiarowej** — i jeśli przecina, wysyła tekst na zewnątrz
-niezależnie od progu. Patrz [Algorytm](2-Algorytm).
-
-**Co by to naprawiło:** znajomość pozycji tekstu. Bez niej jedyne obejście, jakie
-widzę, to zrezygnować z `Distance` i wstawiać własny obiekt tekstowy w
-policzonym punkcie — ale to przestałby być wymiar R Tekli, tylko podpis obok
-niego. Nie zostało zaimplementowane.
-
----
+Sprawdzone: blacha 141 × 538 bez otworów trzyma tekst realnie w środku, przy
+narożnikach, z krótkimi leaderami. Blacha 66 × 181 (bez otworów, przechodząca
+progi) jest odrzucana przez test przecięcia i tekst idzie na zewnątrz — bo
+linia odniesienia z górnego narożnika wychodziłaby dolną krawędzią prosto w
+wymiar długości.
 
 ## Zliczanie otworów bywa zbyt czułe
 
