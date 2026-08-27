@@ -98,10 +98,14 @@ git add -A && git commit -m "Release as v1.2" && git push origin main
 ```
 
 Potem release przez API. Token bierzemy z magazynu poświadczeń gita —
-**nigdy nie wpisujemy go do polecenia ani nie logujemy**:
+**nigdy nie wpisujemy go do polecenia ani nie logujemy**.
 
-Token bierzemy z magazynu poświadczeń gita. Zapis `\n` poniżej to **dwa
-znaki** — ukośnik i `n` — a nie nowa linia:
+> Zapis `\n` poniżej to **dwa znaki** — ukośnik i `n` — a nie nowa linia.
+> Przy przepisywaniu tego fragmentu przez skrypty łatwo o to potknąć.
+
+> **Dłuższy opis release** (jak ten dla v1.2) lepiej złożyć w Pythonie i wysłać
+> przez `--data-binary @plik.json`. Wstawianie wielolinijkowego tekstu wprost do
+> `-d "{...}"` w powłoce kończy się błędem `400` — sprawdzone.
 
 ```bash
 GH_TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill \
