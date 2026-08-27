@@ -92,43 +92,45 @@ został usunięty razem z całą wizją (punkt 6).
 **Pomysł:** skoro ujemny `Distance` przenosi tekst na drugą stronę, to na dużej
 pustej blachy trafi w jej wnętrze.
 
-**Dlaczego jest kruche:** ujemny `Distance` **nie** znaczy „bliżej, w głąb
-materiału" — przenosi tekst na **przeciwną stronę środka okręgu**. Przy
-zaokrągleniu narożnika daje to z definicji długą linię odniesienia przez pół
-części.
+**Dlaczego wyglądało na kruche:** teksty przelatywały na skos przez część i
+lądowały poza obrysem. Zmierzone wtedy:
 
-**Zmierzone:**
+- blacha 538 × 141 bez otworów: wyszło dobrze — tekst w pustym wnętrzu
+- blacha 175 × 168 z otworami: teksty przeleciały przez część, nachodząc na siebie
+- blacha 66 × 181 bez otworów, `Distance = 23`: teksty wylądowały **pod** blachą,
+  jeden na drugim i na wymiarze długości — ~100 mm od łuku mimo `Distance = 23`
 
-- blacha 538 × 141 bez otworów: wyszło **dobrze** — tekst w pustym wnętrzu.
-- blacha 175 × 168 z otworami: oba teksty przeleciały na skos przez część i
-  wylądowały przy otworach, nachodząc na siebie.
-- blacha 66 × 181 bez otworów, `Distance = 23`: oba teksty przeleciały na skos
-  i wylądowały **pod** blachą, jeden na drugim i na wymiarze długości. Tekst
-  odjechał od łuku **~100 mm**, mimo `Distance = 23`.
+**To NIE była wina pomysłu.** Przyczyną były **jednostki**: `Distance` jest w mm
+na papierze, a zapisywano tam wartości z modelu, czyli 5× za dużo przy skali
+1:5. Po poprawce jednostek umieszczanie wewnątrz działa poprawnie — na blachy
+141 × 538 tekst siedzi realnie w środku, przy narożniku, z krótkim leaderem.
 
-**Status:** dozwolone, ale **tylko dla szerokich blach** —
-`InsideMinShortFaceMm = 120`. Obniżenie do 60 zostało przetestowane i daje
-wynik z ostatniego punktu wyżej.
+**Status:** działa. Zabezpieczeniem nie jest już próg szerokości (dawne 120 mm
+istniało tylko po to, żeby maskować przestrzelenie), tylko sprawdzenie, czy
+droga do środka nie przecina innego wymiaru.
 
 ---
 
-## 5. `StraightDimensionSet.Distance` jako odniesienie „jak daleko są linie"
+## 5. `StraightDimensionSet.Distance` jako gotowa odległość dla wymiaru R
 
 **Pomysł:** ustawić tekst wymiaru R za najdalszym łańcuchem wymiarowym —
-odczytać `Distance` wszystkich łańcuchów i wziąć maksimum plus offset.
+odczytać `Distance` wszystkich łańcuchów, wziąć maksimum i wstawić je jako
+`Distance` wymiaru R.
 
-**Dlaczego nie działa:** ta wartość **nie jest w tej samej skali** co
-`RadiusDimension.Distance`. Na blachy 175 mm łańcuchy raportują 25–120;
-wstawienie 120 wyrzuciło tekst **poza arkusz**, podczas gdy ~15–25 ląduje tuż
-za opisem.
+**Dlaczego nie działa wprost:** te dwie wartości nie są wymienne. Na blachy
+175 mm łańcuchy raportują `Distance` 25–120; wstawienie 120 wyrzuciło tekst
+poza arkusz. Dodatkowo `Distance` pojedynczego `StraightDimension` wewnątrz
+łańcucha znaczy coś jeszcze innego (na tej samej blachy dawało 196 mm, bliżej
+długości mierzonego odcinka).
 
-Dodatkowo `Distance` na pojedynczym `StraightDimension` wewnątrz łańcucha
-znaczy jeszcze coś innego (na tej samej blachy dawało 196 mm).
+**Co zadziałało zamiast tego:** nie właściwość `Distance`, a **geometria** linii
+wymiarowych. `StraightDimension.StartPoint/EndPoint` to realne punkty na
+części; linia leży prostopadle od nich, odsunięta o `Distance` zestawu. Z tego
+da się policzyć, **dokąd sięga opis** w kierunku „na zewnątrz" (rzut końców na
+ten kierunek) i postawić tekst tuż za tym. Tak działa program dziś.
 
-Bez odczytu pozycji tekstu — którego API nie udostępnia — nie ma czym tego
-przeliczyć.
-
-**Status:** porzucone. Odległość liczona z rozmiaru części.
+**Status:** właściwość odrzucona, geometria wykorzystana. Patrz
+[Algorytm → 2d](2-Algorytm).
 
 ---
 
