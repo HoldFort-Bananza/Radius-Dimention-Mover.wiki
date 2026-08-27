@@ -108,7 +108,11 @@ razu — patrz [Diagnostyka](7-Diagnostyka).
   rozpoznaje wcięcia i odwraca im kierunek. Patrz
   [Algorytm](2-Algorytm#wkl%C4%99s%C5%82e-czy-wypuk%C5%82e).
 - **Jedna część na rysunek.** `GetPartFacts` bierze maksimum z części w widoku.
-  Na rysunku zestawczym z wieloma częściami wynik będzie mieszanką.
+  Na rysunku zestawczym z wieloma częściami wynik będzie mieszanką. W praktyce
+  **nie zdążyło zaszkodzić**: sprawdzony rysunek zestawczy `[231517]` (23 obiekty
+  modelu, 7 widoków, 20 zestawów wymiarowych) **nie ma ani jednego wymiaru R** —
+  promienie opisywane są na rysunkach pojedynczych części. Zanim ktoś będzie to
+  naprawiał, warto najpierw znaleźć zestawczy, który faktycznie ma wymiary `R`.
 - **Bryła z modelu ≠ obrys w widoku.** `GetPartFacts` odrzuca najmniejszy z
   `dx/dy/dz` jako grubość, co działa tylko dla części leżącej **równolegle do
   osi globalnych**. Blacha ustawiona skośnie daje rozdmuchany bounding box i

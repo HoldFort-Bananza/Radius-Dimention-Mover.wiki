@@ -131,10 +131,17 @@ Przydaje się, żeby przetestować konkretny przypadek bez klikania w Tekli:
 var drawings = dh.GetDrawings();          // DrawingEnumerator
 while (drawings.MoveNext()) { /* .Name, .Mark, .Title1..3 */ }
 
-dh.SetActiveDrawing(drawing, false, false);
+dh.SetActiveDrawing(drawing, false);
 ```
 
-Uwaga: zmienia aktywny rysunek u użytkownika — nie rób tego bez uzgodnienia.
+⚠️ **`SetActiveDrawing` NIE otwiera edytora rysunku.** Sprawdzone: po wywołaniu
+`GetActiveDrawing().Mark` zwraca nowy rysunek, ale **na ekranie nic się nie
+zmienia** — operator dalej widzi to, co miał otwarte. Nie da się więc
+przetestować konkretnego rysunku „za operatora"; trzeba go poprosić o otwarcie.
+
+Do wyboru kandydata i tak nie trzeba nic otwierać — `GetModelObjectIdentifiers`
+działa na zamkniętym rysunku (patrz niżej), więc filtruj po częściach i podaj
+operatorowi gotowy numer.
 
 ## Uruchamianie bez UI
 
