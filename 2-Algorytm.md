@@ -172,7 +172,91 @@ płaszczyzny.
 | `174,8 × 10 × 168` | 10 | 168 | 174,8 |
 | `141,3 × 20 × 538` | 20 | 141,3 | 538 |
 
-### 2c. Decyzja: wewnątrz czy na zewnątrz
+### 2c. Wklęsłe czy wypukłe — w którą stronę jest „na zewnątrz"
+
+To decyduje o **znaku** `Distance`, a znak decyduje, po której stronie łuku
+Tekla postawi tekst. Dla łuku wypukłego i wklęsłego „poza częścią" to **dwie
+przeciwne strony**:
+
+```
+      WYPUKLY narozek                 WKLESLE wciecie
+      (srodek W MATERIALE)            (srodek W PUSTCE)
+
+           tekst                      #########|#########
+             ^                        #########|#########
+            /                         ########/
+        ___/                          ______/   .srodek
+       |   .srodek                                |
+       |########                                  v
+       |########                                tekst
+
+   srodek->luk WYCHODZI z czesci     srodek->luk WCHODZI w czesc
+```
+
+Do v1.4 program zakładał wypukłość zawsze. Skutek na wcięciu: tekst
+przelatywał przez całą blachę, a na arkuszu z kilkoma widokami lądował **na
+sąsiednim widoku** (zmierzone na `[31339]`).
+
+#### Jak to rozpoznajemy
+
+API **nie mówi**, do którego narożnika należy dany wymiar R —
+`RadiusDimension` zna tylko trzy punkty łuku. Trzeba więc zejść do konturu w
+modelu:
+
+```
+ContourPlate.Contour.ContourPoints
+    +- ContourPoint.Chamfer.Type   -> CHAMFER_ROUNDING / _ARC / _ARC_POINT
+    +- ContourPoint.Chamfer.X      -> promien zaokraglenia
+```
+
+Dla każdego zaokrąglonego wierzchołka:
+
+1. Rzutujemy kontur na jego własną płaszczyznę — odrzucamy oś o najmniejszym
+   rozrzucie (to grubość).
+2. Wyznaczamy orientację wielokąta **wzorem sznurowkowym** (znak podwojonego
+   pola).
+3. W wierzchołku bierzemy **iloczyn wektorowy** krawędzi wchodzącej i
+   wychodzącej. Znak zgodny z orientacją = **wypukły**, przeciwny = **wklęsły**.
+
+Wynik zapisujemy **pod kluczem promienia** (`ShapeByRadius`, w dziesiątych
+milimetra), bo promień to jedyny łącznik między wymiarem na rysunku a
+narożnikiem w modelu. Gdy ten sam promień występuje i jako wypukły, i jako
+wklęsły — zapisujemy `0` i traktujemy jak wypukły, czyli zachowanie sprzed
+v1.5.
+
+#### Co się zmienia dla łuku wklęsłego
+
+| | wypukły | wklęsły |
+|---|---|---|
+| Kierunek tekstu | środek→łuk | **odwrotnie** |
+| Znak `Distance` | ujemny | **dodatni** |
+| Wariant „wewnątrz części" | dozwolony | **zabroniony** — przy wcięciu nie ma żadnego „wewnątrz" |
+
+W logu widać to wprost:
+
+```
+promień łuku 5mm (łuk WKLĘSŁY - kierunek odwrócony)
+```
+
+#### Dowód, że kryterium jest właściwe
+
+Na `[31339]` człowiek ułożył wszystkie cztery wymiary ręcznie, a potem
+porównaliśmy jego znaki z wynikiem testu wypukłości:
+
+| Wierzchołek w modelu | Promień | Test | `Distance` ustawiony ręcznie |
+|---|---|---|---|
+| 1 | 5 | WKLĘSŁY | **+34,75** ✔ |
+| 6 | 5 | WKLĘSŁY | **+33,36** ✔ |
+| 3 | 20 | WYPUKŁY | **−21,13** ✔ |
+| 4 | 20 | WYPUKŁY | **−24,09** ✔ |
+
+**4 na 4.** To także ustaliło semantykę znaku, której nie ma w dokumentacji
+Tekli: `Distance` **ujemny** wysyła tekst w kierunku środek→łuk, dodatni w
+przeciwnym.
+
+---
+
+### 2c-bis. Decyzja: wewnątrz czy na zewnątrz
 
 Tekst zostaje **wewnątrz** części, gdy spełnione są **wszystkie trzy** warunki:
 
@@ -234,7 +318,7 @@ Linia odniesienia biegnie z górnego narożnika na skos przez materiał i wychod
 dolną krawędzią. Test przecięcia odcinków (znaki iloczynów wektorowych) łapie
 to niezależnie od tego, jak ustawione są progi rozmiarowe.
 
-### 2d. Odległość
+### 2d. Odległość od łuku
 
 **Wewnątrz** — ułamek krótszego wymiaru płaszczyzny, żeby tekst nie wyszedł
 obrysem po przeciwnej stronie:
@@ -249,7 +333,7 @@ distanceModel = facts.FaceShortMm * InsideFraction;   // 0,35 x krotszy wymiar
 double reachModel = OutermostDimensionReach(arcPoint, dir, corridor, obstacles);
 
 distanceModel = reachModel > 0
-    ? reachModel + OutsideClearancePaperMm * scale    // 8 mm na papierze za linia
+    ? reachModel + OutsideClearancePaperMm * scale    // 14 mm na papierze za linia
     : OutsideFallbackPaperMm * scale;                 // gdy nic nie ma w tym kierunku
 ```
 
@@ -275,6 +359,18 @@ wymiaru:
 > od tego, dokąd sięga opis, a nie od tego, jak duża jest blacha. Ułamek
 > rozmiaru (0,10 × 175 mm) dawał 3,5 mm na papierze — tekst siadał na konturze.
 
+> **Uwaga o kierunku pomiaru.** Prześwit jest dodawany **wzdłuż promienia**, a
+> promień narożnika biegnie pod 45°, więc prostopadle do linii wymiarowej
+> zostaje z niego tylko `cos(45°) ≈ 71%`. Stąd `14 mm`, a nie `8 mm` — patrz
+> [Parametry](5-Parametry#dlaczego-14-a-nie-8).
+
+⚠️ **Odległości NIE liczy się od surowych punktów pomiarowych.**
+`StraightDimension.StartPoint/EndPoint` leżą **na części**, a sama linia
+wymiarowa jest odsunięta o `set.Distance` — `CollectDimensionLines` dodaje to
+odsunięcie. Na `[31339]` zestaw nr 1 ma `Distance = 175,25`, więc jego linia
+leży **193 mm** od łuku `R5`, choć punkty pomiarowe są znacznie bliżej. Kto by
+o tym zapomniał, dostanie tekst wymiaru na łańcuchu wymiarowym.
+
 ### 2e. Wyrównanie wymiarów idących w tę samą stronę
 
 Bez tego każdy wymiar ląduje na własnej wysokości i rysunek wygląda niechlujnie:
@@ -293,7 +389,17 @@ Bez tego każdy wymiar ląduje na własnej wysokości i rysunek wygląda niechlu
 Jak to działa:
 
 1. Plany grupowane po **dominującym kierunku** tekstu — góra, dół, lewo, prawo
-   (bierzemy większą składową wektora kierunku).
+   (bierzemy większą składową wektora kierunku, `GroupKey`).
+
+   ⚠️ **Remis musi być rozstrzygany jawnie.** Zaokrąglony narożnik blachy daje
+   kierunek dokładnie pod **45°**, więc `|DirX|` i `|DirY|` są sobie równe z
+   dokładnością do szumu zmiennoprzecinkowego. Do v1.4 decydowało zwykłe
+   `Math.Abs(DirY) >= Math.Abs(DirX)`, czyli **przypadek**: ten sam rysunek raz
+   dawał dwie grupy po dwa wymiary (wyrównanie działało), a raz cztery grupy po
+   jednym (nie działało nic). Od v1.5 remis idzie na stronę **pionu**
+   (`DiagonalTieTolerance = 0.999`) — bo łańcuchy wymiarowe biegną nad i pod
+   częścią, więc widać wspólną **wysokość**. Człowiek układający `[31339]`
+   ręcznie zrobił dokładnie tak samo: pary miały zgodne `Y`, nie `X`.
 2. W grupie „góra"/„dół" wyrównujemy współrzędną **Y** tekstów, w grupie
    „lewo"/„prawo" współrzędną **X**.
 3. Docelową wartością jest ta **najdalsza** w grupie.

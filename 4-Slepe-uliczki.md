@@ -210,3 +210,54 @@ Szczegóły: [Algorytm → Wybór miejsca docelowego](2-Algorytm).
 
 **Wniosek na przyszłość:** przy każdym automatycznym przesuwaniu czegokolwiek
 na rysunku sprawdzaj **miejsce docelowe**, nie tylko to, od czego uciekasz.
+
+---
+
+## 10. Grupowanie wyrównania po dominującej osi, bez rozstrzygania remisu
+
+**Co próbowano:** `bool vertical = Math.Abs(DirY) >= Math.Abs(DirX)`.
+
+**Dlaczego nie działa:** zaokrąglony narożnik daje kierunek dokładnie pod 45°,
+więc obie składowe są **równe** z dokładnością do szumu zmiennoprzecinkowego
+(rzędu `1e-4`, bo kierunek liczony jest ze środka okręgu). O przypisaniu do
+grupy decydował więc przypadek.
+
+**Pomiar:** ten sam rysunek `[31339]`, dwa kolejne uruchomienia:
+
+```
+uruchomienie A:  dwie grupy po dwa wymiary  -> "Wyrownano 2 ..." x2
+uruchomienie B:  cztery grupy po jednym     -> brak wyrownania
+```
+
+**Wniosek:** przy kierunkach pod 45° remis trzeba rozstrzygnąć **jawnie**.
+`GroupKey` przeciąga go na stronę pionu (`DiagonalTieTolerance = 0.999`), co jest
+też zgodne z tym, jak układa człowiek — ręcznie ustawione pary miały zgodne `Y`,
+nie `X`.
+
+---
+
+## 11. Zakładanie, że każdy łuk R jest wypukły
+
+**Co próbowano:** kierunek „na zewnątrz" = środek okręgu → łuk, dla wszystkich
+wymiarów `R` bez wyjątku.
+
+**Dlaczego nie działa:** dla **wcięcia** środek okręgu leży w pustce, nie w
+materiale, więc ten kierunek wchodzi w część.
+
+**Pomiar na `[31339]`** (blacha `BL20`, dwa wypukłe `R20` i dwa wklęsłe `R5`,
+arkusz z drugim widokiem pod głównym):
+
+```
+R5 wklesly, kierunek (0,71; -0,71) czyli w blache
+Distance = -50,2  ->  tekst na arkuszu (164,2; 107,5)
+bbox dolnego widoku: 124...173 x 92...112     <- tekst WEWNATRZ tego bboxa
+```
+
+Tekst wylądował na sąsiednim widoku. Nie dlatego, że zabrakło zabezpieczenia od
+obcych widoków — dlatego, że w tę stronę **nie było gdzie iść**: między dolną
+krawędzią blachy (`124,3`) a górą dolnego widoku (`122,4`) zostają 2 mm.
+
+**Wniosek:** przyczyną był kierunek, nie brak przycinania. Po odwróceniu
+kierunku dla wcięć tekst idzie w górę, gdzie miejsce jest. Zabezpieczenia od
+obcych widoków **nie** dodano — nie ma czym go zweryfikować, patrz
+[Ograniczenia](8-Ograniczenia).

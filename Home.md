@@ -4,6 +4,7 @@ Aplikacja (.exe) dla **Tekla Structures 2025**. Jedno kliknięcie porządkuje
 wszystkie wymiary promieni (`R…`) na otwartym rysunku:
 
 - tekst wymiaru nie wpada w obrys części ani w inne opisy,
+- **wcięcia** dostają tekst po właściwej stronie, a nie w materiale,
 - wymiary idące w tę samą stronę są wyrównane do jednej linii,
 - opisy otworów, które leżałyby na linii odniesienia, są delikatnie odsuwane.
 
@@ -24,7 +25,7 @@ Przeczytaj w tej kolejności — zajmie 15 minut i oszczędzi kilka dni:
 |---|---|---|
 | 1 | [Jak to działa](2-Algorytm) | Sedno: co program liczy i dlaczego tak |
 | 2 | [Fakty o API Tekli](3-API-Tekli) | Jednostki i to, czego API **nie** daje |
-| 3 | [Ślepe uliczki](4-Slepe-uliczki) | Dziewięć podejść, które **nie** działają, z pomiarami |
+| 3 | [Ślepe uliczki](4-Slepe-uliczki) | Jedenaście podejść, które **nie** działają, z pomiarami |
 
 ⚠️ **Trzeciej nie pomijaj.** Każde z tych podejść zostało zaimplementowane i
 przetestowane na żywych rysunkach. Bez tej listy prawdopodobnie powtórzysz
@@ -88,6 +89,16 @@ przesuwaniu tekstu, `GetRelatedObjects()` zwraca pustkę. Program ustawia
 Stąd wynikają prawie wszystkie kompromisy w projekcie —
 [Znane ograniczenia](8-Ograniczenia).
 
+### Znak `Distance` decyduje o stronie łuku
+
+Nie ma o tym słowa w dokumentacji Tekli. `Distance` **ujemny** wysyła tekst w
+kierunku środek okręgu → łuk, dodatni w przeciwnym. Dla zaokrąglonego narożnika
+„na zewnątrz" to strona ujemna, dla **wcięcia dokładnie odwrotnie** — bo środek
+okręgu wcięcia leży w pustce, nie w materiale.
+
+Program rozpoznaje jedno i drugie z konturu w modelu:
+[Algorytm](2-Algorytm#2c-wkl%C4%99s%C5%82e-czy-wypuk%C5%82e--w-kt%C3%B3r%C4%85-stron%C4%99-jest-na-zewn%C4%85trz).
+
 ### `Distance` jest w mm na PAPIERZE
 
 Mimo że `ArcPoint1/2/3` w **tej samej klasie** są w jednostkach modelu.
@@ -100,7 +111,7 @@ przyczyną większości problemów w historii tego projektu:
 ## Repozytorium
 
 - Kod: [github.com/HoldFort-Bananza/Radius-Dimention-Mover](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover)
-- Instalator: [Releases](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover/releases) — aktualnie **v1.4**
+- Instalator: [Releases](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover/releases) — aktualnie **v1.6**
 
 > Wiki jest osobnym repozytorium git. Aktualizuje się ją **od razu po** commicie
 > w kodzie — nie da się tego zrobić w jednym commicie. Patrz

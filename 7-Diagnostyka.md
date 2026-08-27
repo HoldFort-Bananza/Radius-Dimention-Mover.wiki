@@ -12,11 +12,12 @@ Aktywny rysunek: Einzelteil Blech
 Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
   Dociągnięto 5 opis(ów) bliżej elementu (zakres 10-60mm na papierze).
   Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0 (okrągłych: 0), promień łuku 20mm.
-  -> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają 79mm, prześwit 8mm na papierze.
+  -> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają 79mm, prześwit 14mm na papierze.
+  Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0 (okrągłych: 0), promień łuku 5mm (łuk WKLĘSŁY - kierunek odwrócony).
+  -> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają 193mm, prześwit 14mm na papierze.
+  Wyrównano 2 wymiar(y) idące w stronę góry do jednej linii.
      (Distance na papierze = -23,8 przy skali 5)
-  Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0 (okrągłych: 0), promień łuku 20mm.
-  -> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają 79mm, prześwit 8mm na papierze.
-     (Distance na papierze = -23,8 przy skali 5)
+     (Distance na papierze = 46,7 przy skali 5)
   Wykryto 6 lini(i) wymiarowych jako przeszkody.
   Opis odsunięty o 19mm - prześwit 14mm.
   Opis odsunięty o 9mm - prześwit 13mm.
@@ -28,6 +29,7 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 |---|---|
 | `Część: płaszczyzna A x B, śruby: N, wycięcia: M (okrągłych: K)` | Dane, na których oparta jest decyzja. `A` to **krótszy** wymiar — porównaj z `InsideMinShortFaceMm`. Za otwory liczy się `N + K`, **nie** `N + M`: `M − K` to ścięcia i wcięcia, które w środku niczego nie zajmują. Duże `M` przy `K = 0` to normalna, ścinana blacha. |
 | `Droga do środka przecina inny wymiar` | Warunki rozmiarowe dopuszczały środek, ale linia odniesienia weszłaby w wymiar — przekierowano na zewnątrz. |
+| `promień łuku N mm (łuk WKLĘSŁY - kierunek odwrócony)` | Rozpoznano **wcięcie**, nie zaokrąglony narożnik: kierunek i znak `Distance` są odwrócone, a wariant „wewnątrz" wyłączony. Brak tej adnotacji przy widocznym wcięciu = wypukłość nie została rozpoznana, sprawdź `ShapeByRadius`. |
 | `-> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają Xmm` | Jak daleko sięga opis elementu w tym kierunku — na tej podstawie liczona jest odległość. `(brak w tym kierunku)` = użyto wartości zapasowej. |
 | `Wyrównano N wymiar(y) idące w stronę ...` | Wymiary z tej grupy zostały dociągnięte do najdalszego, żeby leżały w jednej linii. Brak tej linii = nie było grupy z co najmniej dwoma wymiarami w tę samą stronę. |
 | `(Distance na papierze = X przy skali S)` | Faktycznie zapisana wartość. `Distance` jest w mm **na papierze** — jeśli wygląda 5× za duża, sprawdź konwersję. |
@@ -164,6 +166,76 @@ musi zobaczyć rysunek**. Jeśli robisz zrzut okna Tekli do weryfikacji, użyj
 innymi oknami. `Graphics.CopyFromScreen` łapie to, co faktycznie jest na
 wierzchu, i potrafi pokazać cudze okno zamiast Tekli.
 
+## Porównanie z układem ułożonym ręcznie
+
+To najskuteczniejsze narzędzie, jakie powstało w tym projekcie, i warto po nie
+sięgnąć przy każdej zmianie reguł rozstawiania. Zamiast zgadywać, czego
+operator oczekuje — **zmierz to**.
+
+Metoda:
+
+1. Operator cofa rysunek do stanu domyślnego (`Ctrl+Z`).
+2. Zrzut stanu do pliku: wszystkie `Distance`, atrybuty `Placing`, geometria
+   łuków, pozycje opisów, `Distance` zestawów wymiarowych, bboxy widoków.
+3. Operator ustawia wymiary **ręcznie, tak jak mają być**.
+4. Drugi zrzut i porównanie.
+
+Z różnicy `Distance` wychodzi **wprost** oczekiwana reguła — znak mówi, po
+której stronie łuku ma być tekst, wartość mówi, jak daleko.
+
+⚠️ **Dopasowuj wymiary po współrzędnych łuku, nie po numerze.** Kolejność w
+`GetAllObjects()` **nie jest stabilna** między uruchomieniami — sprawdzone,
+`R#1` był raz lewym, raz prawym `R5` na tym samym rysunku.
+
+Co to dało na `[31339]`:
+
+| | Ręcznie | Program (v1.6) |
+|---|---|---|
+| `R5` wklęsłe | **+34,75** / **+33,36** | +46,69 / +46,69 |
+| `R20` wypukłe | **−21,13** / **−24,09** | −28,49 / −28,49 |
+
+Znaki zgodne **4 na 4** — to potwierdziło kryterium wypukłości i ustaliło
+semantykę znaku `Distance`. Program stawia teksty dalej, bo przechodzi **za**
+skrajną linią wymiarową, a operator wsunął je **pod** nią; świadomie zostawione
+tak, jak robi program.
+
+---
+
+## Szukanie rysunku do konkretnego przypadku
+
+Idź **od rysunków do części**, nie odwrotnie — pozycja w modelu może w ogóle nie
+mieć rysunku (pozycja 17261 nie miała).
+
+```csharp
+var drawings = dh.GetDrawings();
+while (drawings.MoveNext())
+{
+    var d = drawings.Current;
+    if (!(d is SinglePartDrawing)) continue;
+
+    // NIE wymaga otwierania rysunku - caly przelot to sekundy
+    foreach (var id in dh.GetModelObjectIdentifiers(d))
+    {
+        if (model.SelectModelObject(id) is Tekla.Structures.Model.Part p)
+        {
+            // ...filtruj po tym, czego szukasz
+        }
+    }
+}
+```
+
+Wyniki takiego przelotu po modelu, na którym pracowano (2298 rysunków, 4594
+części, 1685 blach konturowych, **696 z zaokrągleniem na konturze**):
+
+| Szukany przypadek | Ile znaleziono | Przykłady |
+|---|---|---|
+| Blacha ze ścięciem, bez śrub (test filtra otworów) | 12+ | `[31202]`, `[31203]`, `[31204]` |
+| **Zaokrąglenie wklęsłe** | 20 | `[31339]`, `[31343]`, `[31345]`, `[31430]`, `[31595]`, `[31634]`, `[31650]`, `[31659]` |
+| **Blacha skośna w modelu** (bbox grubszy niż profil) | 8 | `[11227]` (BL15, bbox 145×246×260), `[21145]`, `[11178]` |
+| Rysunek zestawczy z kilkoma częściami | 119 | `[231517]` (5 części), `[231.507]` (48 części) |
+
+---
+
 ## Typowe objawy
 
 | Objaw | Gdzie szukać |
@@ -173,6 +245,9 @@ wierzchu, i potrafi pokazać cudze okno zamiast Tekli.
 | Wymiar w środku, choć nie powinien | `InsideMinShortFaceMm`, `InsideRoomRadiusFactor`, liczba otworów w logu |
 | Tekst wymiaru R **na innym wymiarze** | sprawdź `Wykryto N lini(i) wymiarowych` — jeśli `0`, test przecięcia nie ma z czym porównywać |
 | Wymiar na zewnątrz, choć mógłby w środku | to samo + w logu `wycięcia: M (okrągłych: K)` — jeśli `K > 0`, a otworów nie widać, wzorzec `RoundProfilePattern` trafił w nieokrągły profil |
+| Tekst wcięcia leci **w materiał** | brak adnotacji `łuk WKLĘSŁY` w logu — wypukłość nierozpoznana. Sprawdź, czy część jest `ContourPlate` i czy promień wymiaru zgadza się z `Chamfer.X` narożnika |
+| Wymiary **nie** są wyrównane, choć idą w tę samą stronę | `DiagonalTieTolerance` — przy `1.0` grupowanie kierunków pod 45° znów robi się losowe |
+| Tekst **dotyka** łańcucha wymiarowego | `OutsideClearancePaperMm`; pamiętaj, że prostopadle zostaje z niego tylko `cos(45°)` |
 | Opisy nachodzą na wymiar | `LeaderCheckLengthFactor` (za krótki zasięg), potem `MarkClearanceMm` |
 | Opis odsunięty **na linię wymiarową** | sprawdź w logu `Wykryto N lini(i) wymiarowych` — jeśli `0`, nie zebrano przeszkód |
 | Opisy odjechały od otworów | `MarkClearanceMm` za duży, `MarkMaximalDistanceMm` |

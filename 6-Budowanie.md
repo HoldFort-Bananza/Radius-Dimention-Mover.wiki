@@ -41,7 +41,7 @@ cd installer
 ISCC.exe setup.iss
 ```
 
-Wynik: `installer\output\RadiusDimensionMover-Setup-v1.4.exe` (~2,1 MB) —
+Wynik: `installer\output\RadiusDimensionMover-Setup-v1.6.exe` (~2,1 MB) —
 numer w nazwie bierze się z `MyAppVersion` w `setup.iss`.
 
 Jeśli Inno Setup nie jest w `PATH`, typowa ścieżka po instalacji lokalnej:
@@ -78,7 +78,7 @@ do gita.
 Każda wersja ma **własny tag i własny release**. Nie podmieniamy pliku pod już
 opublikowanym tagiem — kto pobrał `v1.0`, ma dostać dokładnie to, co wtedy było.
 
-Aktualnie: **v1.4** (release id `377753574`), tag na czubku `main`.
+Aktualnie: **v1.6** (release id `377889627`), tag na czubku `main`.
 
 ### Krok po kroku
 
@@ -88,8 +88,8 @@ powiadomienie o aktualizacji.
 
 ```bash
 # 1. podnieś wersję w OBU miejscach:
-#    RadiusDimensionMover.csproj:  <Version>1.4.0</Version>
-#    installer/setup.iss:          #define MyAppVersion "1.4"
+#    RadiusDimensionMover.csproj:  <Version>1.7.0</Version>
+#    installer/setup.iss:          #define MyAppVersion "1.7"
 
 # 2. zamknij program, zbuduj
 taskkill /F /IM RadiusDimensionMover.exe
@@ -99,7 +99,7 @@ dotnet build RadiusDimensionMover.csproj -c Debug -p:Platform=x64
 cd installer && ISCC.exe setup.iss && cd ..
 
 # 4. commit + push - tag MUSI wskazywać na to, co wydajesz
-git add -A && git commit -m "Release as v1.2" && git push origin main
+git add -A && git commit -m "Release as v1.7" && git push origin main
 ```
 
 Potem release przez API. Token bierzemy z magazynu poświadczeń gita —
@@ -108,7 +108,7 @@ Potem release przez API. Token bierzemy z magazynu poświadczeń gita —
 > Zapis `\n` poniżej to **dwa znaki** — ukośnik i `n` — a nie nowa linia.
 > Przy przepisywaniu tego fragmentu przez skrypty łatwo o to potknąć.
 
-> **Dłuższy opis release** (jak ten dla v1.2) lepiej złożyć w Pythonie i wysłać
+> **Dłuższy opis release** (jak ten dla v1.5 czy v1.6) lepiej złożyć w Pythonie i wysłać
 > przez `--data-binary @plik.json`. Wstawianie wielolinijkowego tekstu wprost do
 > `-d "{...}"` w powłoce kończy się błędem `400` — sprawdzone.
 
@@ -117,7 +117,7 @@ GH_TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill \
   | grep '^password=' | cut -d= -f2-)
 SHA=$(git rev-parse HEAD)
 REPO=HoldFort-Bananza/Radius-Dimention-Mover
-VER=v1.2
+VER=v1.7
 
 # utwórz release na TYM commicie
 curl -X POST -H "Authorization: token $GH_TOKEN" \
@@ -140,7 +140,7 @@ unset GH_TOKEN
 Na koniec sprawdź, że tag faktycznie wskazuje na wydany commit:
 
 ```bash
-curl -s "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/git/ref/tags/v1.2"
+curl -s "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/git/ref/tags/$VER"
 git log --oneline -1
 ```
 
@@ -164,7 +164,7 @@ wersję sprzed wielu poprawek.
 
 ### Stare release
 
-- `v1.3`, `v1.2`, `v1.1`, `v1.0` — poprzednie wersje, zostawione jako historia.
+- `v1.5`, `v1.4`, `v1.3`, `v1.2`, `v1.1`, `v1.0` — poprzednie wersje, zostawione jako historia.
 - `Main` / „First Release" — **śmieciowy**, z 25.08: goły `.exe` bez bibliotek
   Tekli, więc nie zadziała u nikogo, kto go pobierze. Zostawiony świadomie,
   ale nie linkuj do niego.

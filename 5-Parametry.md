@@ -12,9 +12,9 @@ kliknięcie, bez podawania zmiennych".
 |---|---|---|
 | `OutwardSign` | `-1.0` | Znak `Distance` odpowiadający kierunkowi **na zewnątrz**. |
 | `InsideRoomRadiusFactor` | `3.0` | Wewnątrz tylko gdy krótszy wymiar płaszczyzny ≥ 3× promień łuku. |
-| `InsideMinShortFaceMm` | `60.0` | Wewnątrz tylko gdy krótszy wymiar płaszczyzny ≥ 60 mm. |
+| `InsideMinShortFaceMm` | `120.0` | Wewnątrz tylko gdy krótszy wymiar płaszczyzny ≥ 120 mm. |
 | `InsideFraction` | `0.35` | Głębokość wejścia w część = ułamek **krótszego** wymiaru płaszczyzny. |
-| `OutsideClearancePaperMm` | `8.0` | Prześwit **na papierze** za najdalszą linią wymiarową. |
+| `OutsideClearancePaperMm` | `14.0` | Prześwit **na papierze** za najdalszą linią wymiarową. |
 | `OutsideFallbackPaperMm` | `10.0` | Odsunięcie na papierze, gdy w tym kierunku nie ma żadnej linii wymiarowej. |
 | `OutsideCorridorFraction` | `0.5` | Połowa szerokości korytarza (× krótszy wymiar płaszczyzny), w którym szukamy linii wymiarowych. |
 | `RoundProfilePattern` | `^(RD\|RO\|D\|O)\d` | Które wycięcie liczy się jako **otwór** — po profilu części operacyjnej. |
@@ -34,8 +34,8 @@ Zgrubny filtr „czy blacha jest dość szeroka, żeby tekst miał gdzie usiąś
 
 | Wartość | Skutek |
 |---|---|
-| `60.0` (**obecnie**) | Wąskie blachy też mogą dostać tekst w środku. |
-| `120.0` | Tylko szerokie blachy. |
+| `60.0` | Wąskie blachy też mogą dostać tekst w środku. |
+| `120.0` (**obecnie**) | Tylko szerokie blachy. |
 | bardzo duża | Praktycznie wyłącza umieszczanie wewnątrz. |
 
 Historycznie musiał wynosić 120 mm, ale **tylko dlatego, że `Distance` było
@@ -67,10 +67,40 @@ prefiksie jest tam celowo: bez niej wzorzec trafiałby w dowolną nazwę własn�
 ⚠️ Nie usuwaj wymogu `BOOLEAN_CUT`. `BOOLEAN_ADD` **dodaje** materiał, a
 `BOOLEAN_WELDPREP` to przygotowanie spoiny — żadne z nich nie jest otworem.
 
+#### Skąd wzięło się 120 — i dlaczego wróciło
+
+Ta stała ma mylącą historię: było `120`, na życzenie zeszła do `60`, a od
+**v1.6** znów jest `120`. Warto wiedzieć dlaczego, żeby nie obniżyć jej po raz
+trzeci bez potrzeby.
+
+Obniżenie do `60` wyszło z założenia, że po naprawieniu jednostek `Distance`
+właściwą linią obrony jest **test przecięcia drogi do środka**. Okazało się
+niepełne: ten test wyłapuje kolizję z **innym wymiarem**, a nie sytuację, w
+której tekst po prostu nie ma gdzie usiąść w wąskiej blasze.
+
+Wartość `120` jest **zmierzona**, nie wybrana:
+
+| Blacha | Krótszy wymiar | Ocena operatora |
+|---|---|---|
+| `[31202]` 100 × 200 | 100 mm | „ledwo co się mieści" |
+| `[31571]` 141 × 538 | 141 mm | w środku wygląda dobrze |
+
+Próg musi więc leżeć **między 100 a 141**. `120` to okrągła wartość, która
+odrzuca pierwszą blachę i przepuszcza drugą.
+
 ### `InsideFraction`
 
 Ułamek **krótszego wymiaru płaszczyzny** (w modelu). Na blachy 141 mm
 szerokości daje ~49 mm — tekst siedzi w środku przy narożniku.
+
+### `DiagonalTieTolerance`
+
+`0.999`. Nie dotykaj bez czytania [Algorytmu](2-Algorytm#2e-wyr%C3%B3wnanie-wymiar%C3%B3w-id%C4%85cych-w-t%C4%99-sam%C4%85-stron%C4%99).
+
+Zaokrąglony narożnik daje kierunek dokładnie pod 45°, więc `|DirX|` i `|DirY|`
+są równe z dokładnością do szumu. Ta stała rozstrzyga remis **na stronę
+pionu**. Wartość `1.0` przywróciłaby losowość grupowania — dokładnie ten błąd,
+który naprawiono w v1.5.
 
 ### `OutsideClearancePaperMm` i spółka
 
@@ -81,6 +111,22 @@ dokąd sięgają linie wymiarowe w danym kierunku (rzut ich końców na kierunek
 Dlaczego na papierze: `Distance` przyjmuje mm na papierze, a czytelność
 rysunku też jest kwestią papieru, nie rozmiaru blachy. Wcześniejszy ułamek
 rozmiaru części dawał na blachy 175 mm 3,5 mm na papierze — tekst na konturze.
+
+#### Dlaczego 14, a nie 8
+
+Bo prześwit mierzony jest **wzdłuż promienia** linii odniesienia, a ten dla
+zaokrąglonego narożnika biegnie pod **45°**. Prostopadle do linii wymiarowej
+zostaje więc tylko:
+
+```
+8 mm x cos(45 stopni) = 5,7 mm     <- mniej niz wysokosc tekstu
+```
+
+Przy `8` tekst dotykał łańcucha wymiarowego (zgłoszone na `[31202]`, cztery
+`R8` stały na `−23,4`). Przy `14` przeszły na `−29,4` i zeszły z linii.
+
+⚠️ Gdybyś kiedyś liczył prześwit **prostopadle** do linii zamiast wzdłuż
+promienia, tę wartość trzeba będzie zmniejszyć z powrotem w okolice 8.
 
 - za mało → tekst blisko łańcuchów wymiarowych
 - za dużo → niepotrzebnie długie leadery

@@ -100,14 +100,44 @@ razu — patrz [Diagnostyka](7-Diagnostyka).
 
 ## Założenia geometryczne
 
-- **Widok nieobrócony.** Kierunek na zewnątrz liczony jest w płaszczyźnie XY
-  współrzędnych widoku. Przy obróconym widoku może wyjść inaczej — nie
-  testowano.
-- **Zaokrąglenie wypukłe.** Przyjęto, że środek okręgu leży po stronie
-  materiału (typowy narożnik blachy). Dla **wklęsłego** wcięcia jest odwrotnie
-  i kierunek „na zewnątrz" wyjdzie odwrócony. Nie testowano.
+- ~~**Widok nieobrócony.**~~ **Sprawdzone — to nie jest problem.** Tekla podaje
+  punkty obiektów rysunkowych **już w układzie współrzędnych widoku**, a cała
+  matematyka programu jest 2D (`Z` ignorowane w `CircumCenter`). Obrót widoku
+  obraca razem z nim `ArcPoint1/2/3`, więc wynik wychodzi identyczny.
+- ~~**Zaokrąglenie wypukłe.**~~ **Obsłużone od v1.5** — `CollectRoundingShapes`
+  rozpoznaje wcięcia i odwraca im kierunek. Patrz
+  [Algorytm](2-Algorytm#wkl%C4%99s%C5%82e-czy-wypuk%C5%82e).
 - **Jedna część na rysunek.** `GetPartFacts` bierze maksimum z części w widoku.
   Na rysunku zestawczym z wieloma częściami wynik będzie mieszanką.
+- **Bryła z modelu ≠ obrys w widoku.** `GetPartFacts` odrzuca najmniejszy z
+  `dx/dy/dz` jako grubość, co działa tylko dla części leżącej **równolegle do
+  osi globalnych**. Blacha ustawiona skośnie daje rozdmuchany bounding box i
+  błędne `FaceShortMm`. W modelu, na którym pracowano, takich części jest 8 na
+  1685 blach konturowych — patrz [Diagnostyka](7-Diagnostyka).
+
+---
+
+## Sąsiedni widok na arkuszu nie jest przeszkodą
+
+Program zna tylko widok, w którym siedzi wymiar. Bounding boxy pozostałych
+widoków (`ViewBase.GetAxisAlignedBoundingBox()`, mm na papierze) **nie są**
+brane pod uwagę, więc tekst wypchnięty daleko może teoretycznie wylądować na
+sąsiednim widoku.
+
+Objawiło się to raz, na `[31339]`, i miało inną przyczynę — odwrócony kierunek
+przy wcięciu, naprawiony w v1.5. Po tej poprawce przypadek nie wystąpił, więc
+zabezpieczenie **nie** zostało dodane: nie ma czym go zweryfikować, a nowa
+logika przycinania bez przypadku testowego to ryzyko regresji.
+
+Gdyby kiedyś wystąpiło, przeliczanie na arkusz jest już ustalone i sprawdzone:
+
+```
+punkt_na_arkuszu = view.Origin + punkt_w_widoku / skala
+```
+
+Zweryfikowane na czterech łukach `[31339]` — wszystkie wypadły w bboxie swojego
+widoku. Reszta to przycięcie odległości do miejsca, w którym promień wchodzi w
+bbox obcego widoku.
 
 ---
 

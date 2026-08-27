@@ -157,6 +157,74 @@ zaczynającą się od tych liter.
 > .GetAllObjectsWithType(ModelObject.ModelObjectEnum.BOOLEANPART)`. Uwaga:
 > nazwa członka to `BOOLEANPART` — `PART` **nie istnieje** w tym enumie.
 
+### Kontur blachy z fazami — jedyne źródło wypukłości
+
+```csharp
+if (modelPart is Tekla.Structures.Model.ContourPlate plate)
+{
+    foreach (var o in plate.Contour.ContourPoints)
+    {
+        var cp = (Tekla.Structures.Model.ContourPoint)o;
+        var ch = cp.Chamfer;              // moze byc null
+        var typ = ch.Type;                // CHAMFER_ROUNDING / _ARC / _ARC_POINT
+        double promien = ch.X;            // dla ROUNDING: X == Y == promien
+    }
+}
+```
+
+`Chamfer.ChamferTypeEnum` ma osiem wartości: `CHAMFER_NONE`, `CHAMFER_LINE`,
+`CHAMFER_ROUNDING`, `CHAMFER_ARC`, `CHAMFER_ARC_POINT`, `CHAMFER_SQUARE`,
+`CHAMFER_SQUARE_PARALLEL`, `CHAMFER_LINE_AND_ARC`. Wymiar `R` dają trzy
+środkowe.
+
+⚠️ **`RadiusDimension` nie ma żadnego odniesienia do swojego narożnika.** Zna
+tylko trzy punkty łuku. Dlatego wypukłość dopasowuje się **po promieniu** — to
+jedyny wspólny mianownik między wymiarem na rysunku i wierzchołkiem w modelu.
+Patrz [Algorytm](2-Algorytm#2c-wkl%C4%99s%C5%82e-czy-wypuk%C5%82e--w-kt%C3%B3r%C4%85-stron%C4%99-jest-na-zewn%C4%85trz).
+
+### Znak `Distance` — nieudokumentowana semantyka
+
+Ustalone empirycznie, przez porównanie z układem ułożonym ręcznie na `[31339]`:
+
+| `Distance` | Gdzie ląduje tekst |
+|---|---|
+| **ujemny** | w kierunku **środek okręgu → łuk** |
+| **dodatni** | w kierunku **przeciwnym** |
+
+Nie ma tego w dokumentacji Tekli, a jest kluczowe: to znak, nie żaden osobny
+atrybut, decyduje o stronie. `PlacingDirectionAttributes(Positive, Negative)`
+tego **nie** kontroluje — ustawiane przez program na `(true, true)`, ręczne
+umieszczenie miało `(false, true)`, a tekst i tak szedł tam, gdzie kazał znak.
+
+### Widoki na arkuszu i przeliczanie współrzędnych
+
+```csharp
+var views = drawing.GetSheet().GetAllViews();     // dziala BEZ otwierania rysunku
+var box = view.GetAxisAlignedBoundingBox();       // mm NA PAPIERZE, na arkuszu
+var origin = view.Origin;                         // mm NA PAPIERZE
+double scale = ((View)view).Attributes.Scale;
+```
+
+Punkty obiektów rysunkowych (`ArcPoint*`, `StartPoint`, `InsertionPoint`) są
+podane **w układzie współrzędnych WIDOKU**, w jednostkach modelu. Przeliczenie
+na arkusz:
+
+```
+punkt_na_arkuszu = view.Origin + punkt_w_widoku / skala
+```
+
+✔ **Sprawdzone** na czterech łukach `[31339]` — wszystkie wyliczone punkty
+wypadły w bboxie swojego widoku.
+
+Dwa wnioski praktyczne:
+
+1. **Obrót widoku nie psuje niczego.** Punkty obracają się razem z widokiem, a
+   cała matematyka programu jest 2D. To była na liście ryzyk — nie jest.
+2. **Bbox widoku puchnie**, gdy obiekty odjeżdżają. Na `[31339]` widok główny
+   miał `112…185` w stanie domyślnym i `82…185` po wypchnięciu wymiarów. Nadaje
+   się więc na wskaźnik „czy coś wyszło za ramkę", ale **nie** na stabilny
+   rozmiar części (patrz [Ślepe uliczki](4-Slepe-uliczki)).
+
 ### Opisy (`Mark`) mają pełną geometrię — i są przesuwalne
 
 W przeciwieństwie do wymiarów R:
