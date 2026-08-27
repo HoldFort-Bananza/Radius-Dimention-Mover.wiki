@@ -88,6 +88,30 @@ Wartość `120` jest **zmierzona**, nie wybrana:
 Próg musi więc leżeć **między 100 a 141**. `120` to okrągła wartość, która
 odrzuca pierwszą blachę i przepuszcza drugą.
 
+#### Ile rysunków ta zmiana dotyczy
+
+Zmierzone przelotem po całym modelu, bez otwierania rysunków — **1999** rysunków
+pojedynczych części, z czego wymiar `R` w ogóle powstaje na **125** (tylko tyle
+blach ma zaokrąglenie na konturze).
+
+| | Rysunków | Wpływ progu |
+|---|---|---|
+| ma otwory | 29 | żaden — otwory i tak wypychają tekst na zewnątrz |
+| za wąskie na oba progi | 13 | żaden — zawsze na zewnątrz |
+| dość szerokie na oba progi | 55 | żaden — nadal może być w środku |
+| **szerokość 60–120 mm** | **28** | **zmiana: było w środku, teraz na zewnątrz** |
+
+Czyli podniesienie progu dotyka **28 z 125** rysunków (22%) — i to dokładnie
+tych, o których operator powiedział „ledwo co się mieści". To górna granica:
+część z nich test przecięcia drogi do środka wypychał na zewnątrz już wcześniej.
+
+Przykłady zmienionych: `[11179]` (110 mm), `[11286]` (96 mm), `[11353]` (75 mm),
+`[31299]` (66 mm).
+
+> **Przy okazji — skala projektu.** Program ma znaczenie dla **125 rysunków**, a
+> nie 2298. Warto o tym pamiętać, oceniając, ile pracy wart jest kolejny
+> przypadek brzegowy.
+
 ### `InsideFraction`
 
 Ułamek **krótszego wymiaru płaszczyzny** (w modelu). Na blachy 141 mm
