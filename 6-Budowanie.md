@@ -41,7 +41,8 @@ cd installer
 ISCC.exe setup.iss
 ```
 
-Wynik: `installer\output\RadiusDimensionMover-Setup-v1.0.exe` (~2,1 MB)
+Wynik: `installer\output\RadiusDimensionMover-Setup-v1.1.exe` (~2,1 MB) —
+numer w nazwie bierze się z `MyAppVersion` w `setup.iss`.
 
 Jeśli Inno Setup nie jest w `PATH`, typowa ścieżka po instalacji lokalnej:
 `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`
@@ -99,21 +100,30 @@ git add -A && git commit -m "Release as v1.2" && git push origin main
 Potem release przez API. Token bierzemy z magazynu poświadczeń gita —
 **nigdy nie wpisujemy go do polecenia ani nie logujemy**:
 
-```bash
-GH_TOKEN=$(printf 'protocol=https
-host=github.com
+Token bierzemy z magazynu poświadczeń gita. Zapis `\n` poniżej to **dwa
+znaki** — ukośnik i `n` — a nie nowa linia:
 
-' | git credential fill   | grep '^password=' | cut -d= -f2-)
+```bash
+GH_TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill \
+  | grep '^password=' | cut -d= -f2-)
 SHA=$(git rev-parse HEAD)
+REPO=HoldFort-Bananza/Radius-Dimention-Mover
+VER=v1.2
 
 # utwórz release na TYM commicie
-curl -X POST -H "Authorization: token $GH_TOKEN"   -d "{\"tag_name\":\"v1.2\",\"target_commitish\":\"$SHA\",\"name\":\"v1.2\",\"body\":\"...\"}"   "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases"
+curl -X POST -H "Authorization: token $GH_TOKEN" \
+  -d "{\"tag_name\":\"$VER\",\"target_commitish\":\"$SHA\",\"name\":\"$VER\",\"body\":\"...\"}" \
+  "https://api.github.com/repos/$REPO/releases"
 
 # id nowego release
-RID=$(curl -s "https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases/tags/v1.2"   | grep -m1 '"id":' | grep -oE '[0-9]+')
+RID=$(curl -s "https://api.github.com/repos/$REPO/releases/tags/$VER" \
+  | grep -m1 '"id":' | grep -oE '[0-9]+')
 
 # wgraj instalator
-curl -X POST -H "Authorization: token $GH_TOKEN"   -H "Content-Type: application/octet-stream"   --data-binary @"installer/output/RadiusDimensionMover-Setup-v1.2.exe"   "https://uploads.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/releases/$RID/assets?name=RadiusDimensionMover-Setup-v1.2.exe"
+curl -X POST -H "Authorization: token $GH_TOKEN" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @"installer/output/RadiusDimensionMover-Setup-$VER.exe" \
+  "https://uploads.github.com/repos/$REPO/releases/$RID/assets?name=RadiusDimensionMover-Setup-$VER.exe"
 
 unset GH_TOKEN
 ```
@@ -128,9 +138,8 @@ git log --oneline -1
 ### ⚠️ Zainstalowana kopia to nie to samo co zbudowana
 
 Skrót z pulpitu i Menu Start celuje w
-`%LOCALAPPDATA%\Programs\RadiusDimensionMover\`, a **nie** w
-`bind\Debug
-et48\`. Przebudowanie projektu ani podmiana pliku w release
+`%LOCALAPPDATA%\Programs\RadiusDimensionMover\`, a **nie** w katalog
+`bin\x64\Debug\net48\`. Przebudowanie projektu ani podmiana pliku w release
 **nie aktualizują** zainstalowanej kopii — trzeba albo uruchomić instalator,
 albo skopiować pliki:
 
