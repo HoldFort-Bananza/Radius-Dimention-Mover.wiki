@@ -11,10 +11,10 @@ Przykładowy log poprawnego przebiegu:
 Aktywny rysunek: Einzelteil Blech
 Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
   Dociągnięto 5 opis(ów) bliżej elementu (zakres 10-60mm na papierze).
-  Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0, promień łuku 20mm.
+  Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0 (okrągłych: 0), promień łuku 20mm.
   -> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają 79mm, prześwit 8mm na papierze.
      (Distance na papierze = -23,8 przy skali 5)
-  Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0, promień łuku 20mm.
+  Część: płaszczyzna 168 x 175mm, śruby: 3, wycięcia: 0 (okrągłych: 0), promień łuku 20mm.
   -> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają 79mm, prześwit 8mm na papierze.
      (Distance na papierze = -23,8 przy skali 5)
   Wykryto 6 lini(i) wymiarowych jako przeszkody.
@@ -26,7 +26,7 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 
 | Linia | Co mówi |
 |---|---|
-| `Część: płaszczyzna A x B, śruby: N, wycięcia: M` | Dane, na których oparta jest decyzja. `A` to **krótszy** wymiar — porównaj z `InsideMinShortFaceMm`. |
+| `Część: płaszczyzna A x B, śruby: N, wycięcia: M (okrągłych: K)` | Dane, na których oparta jest decyzja. `A` to **krótszy** wymiar — porównaj z `InsideMinShortFaceMm`. Za otwory liczy się `N + K`, **nie** `N + M`: `M − K` to ścięcia i wcięcia, które w środku niczego nie zajmują. Duże `M` przy `K = 0` to normalna, ścinana blacha. |
 | `Droga do środka przecina inny wymiar` | Warunki rozmiarowe dopuszczały środek, ale linia odniesienia weszłaby w wymiar — przekierowano na zewnątrz. |
 | `-> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają Xmm` | Jak daleko sięga opis elementu w tym kierunku — na tej podstawie liczona jest odległość. `(brak w tym kierunku)` = użyto wartości zapasowej. |
 | `Wyrównano N wymiar(y) idące w stronę ...` | Wymiary z tej grupy zostały dociągnięte do najdalszego, żeby leżały w jednej linii. Brak tej linii = nie było grupy z co najmniej dwoma wymiarami w tę samą stronę. |
@@ -71,8 +71,16 @@ while (en.MoveNext())
         $"{s.MaximumPoint.Z - s.MinimumPoint.Z:0.#}");
 
     int bolts = 0; var be = mp.GetBolts(); while (be.MoveNext()) bolts++;
-    int bools = 0; var bo = mp.GetBooleans(); while (bo.MoveNext()) bools++;
-    Console.WriteLine($"   śruby={bolts} wycięcia={bools}");
+    Console.WriteLine($"   śruby={bolts}");
+
+    // Wycięcia WRAZ Z PROFILEM - bez profilu nie wiadomo, czy to otwór,
+    // czy tylko ścięcie narożnika.
+    var bo = mp.GetBooleans();
+    while (bo.MoveNext())
+    {
+        if (bo.Current is Tekla.Structures.Model.BooleanPart bp)
+            Console.WriteLine($"   cut {bp.Type} {bp.OperativePart?.Profile?.ProfileString}");
+    }
 }
 ```
 
@@ -86,6 +94,18 @@ Realny wynik takiego podglądu:
    bryła 10 x 65.5 x 180.8  -> max=180.8
    -- GetBolts --      razem=0
    -- GetBooleans --   razem=0
+```
+
+A tak wygląda blacha ze ścięciami — przypadek, który do v1.3 był mylony z
+blachą z otworami:
+
+```
+=== Einzelteil Blech (mark [31202])
+   name=Blech profil=BL5
+   bryła 5 x 100 x 200
+   -- GetBolts --      razem=0
+   cut BOOLEAN_CUT BL210
+   cut BOOLEAN_CUT BL210
 ```
 
 Właśnie ten odczyt pokazał, że kryterium było złe: porównywano 300 mm z **max**
@@ -152,7 +172,7 @@ wierzchu, i potrafi pokazać cudze okno zamiast Tekli.
 | Wymiary za daleko / za blisko | `OutsideClearancePaperMm`, potem `OutsideCorridorFraction` |
 | Wymiar w środku, choć nie powinien | `InsideMinShortFaceMm`, `InsideRoomRadiusFactor`, liczba otworów w logu |
 | Tekst wymiaru R **na innym wymiarze** | sprawdź `Wykryto N lini(i) wymiarowych` — jeśli `0`, test przecięcia nie ma z czym porównywać |
-| Wymiar na zewnątrz, choć mógłby w środku | to samo + sprawdź, czy `GetBooleans()` nie liczy ścięcia narożnika jako otworu |
+| Wymiar na zewnątrz, choć mógłby w środku | to samo + w logu `wycięcia: M (okrągłych: K)` — jeśli `K > 0`, a otworów nie widać, wzorzec `RoundProfilePattern` trafił w nieokrągły profil |
 | Opisy nachodzą na wymiar | `LeaderCheckLengthFactor` (za krótki zasięg), potem `MarkClearanceMm` |
 | Opis odsunięty **na linię wymiarową** | sprawdź w logu `Wykryto N lini(i) wymiarowych` — jeśli `0`, nie zebrano przeszkód |
 | Opisy odjechały od otworów | `MarkClearanceMm` za duży, `MarkMaximalDistanceMm` |

@@ -70,19 +70,31 @@ progi) jest odrzucana przez test przecięcia i tekst idzie na zewnątrz — bo
 linia odniesienia z górnego narożnika wychodziłaby dolną krawędzią prosto w
 wymiar długości.
 
-## Zliczanie otworów bywa zbyt czułe
+## Za otwór uznajemy tylko wycięcie okrągłe
 
-`HoleCount = GetBolts() + GetBooleans()`, a `GetBooleans()` zwraca **wszystkie**
-operacje boole'owskie — nie tylko otwory. Ścięty narożnik czy dopasowanie też
-się policzy, i część zostanie potraktowana jako „ma otwór" → wymiar pójdzie na
-zewnątrz, choć w środku było pusto.
+`HoleCount = GetBolts() + RoundCutCount`. Wycięcie liczy się jako otwór
+**tylko** wtedy, gdy jest to `BOOLEAN_CUT`, a część operacyjna ma profil
+okrągły — patrz `IsRoundHoleCut` i [Fakty o API](3-API-Tekli).
 
-Na testowanych rysunkach `GetBooleans()` zwracało 0, więc problem się nie
-ujawnił. Program loguje śruby i wycięcia **osobno**, żeby dało się to od razu
-rozpoznać w logu.
+> **Historia:** do v1.3 liczyły się **wszystkie** operacje boole'owskie, więc
+> blacha ze ściętym narożnikiem albo wcięciem wychodziła jako „ma otwory" i
+> tekst leciał na zewnątrz, choć w środku było pusto. Naprawione w **v1.4**,
+> sprawdzone na rysunku `[31202]` (blacha `BL5` 100 × 200, dwa ścięcia `BL210`,
+> zero śrub) — log pokazuje `wycięcia: 2 (okrągłych: 0)`, a tekst zostaje w
+> środku.
 
-**Możliwa poprawa:** rozpoznawać, czy wycięcie jest okrągłe (przez profil
-`OperativePart`), i liczyć tylko takie. Nie zrobione — brak przypadku testowego.
+**Co zostaje niedoskonałe.** Kryterium jest oparte na *nazwie profilu*, nie na
+faktycznej geometrii wycięcia, więc:
+
+- **otwór podłużny (owalny) wycięty blachą** nie policzy się jako otwór —
+  profil będzie `BL…`. Tekst może wtedy wylądować na takim otworze. W modelach,
+  na których pracowano, otwory podłużne robi się śrubą z tolerancją
+  (`GetBolts()`), więc przypadek nie wystąpił.
+- **profil o nazwie własnej** zaczynającej się od `D`/`RD`/`RO`/`O` i cyfry
+  zostanie fałszywie uznany za okrągły. Nazwa musiałaby być bardzo nietypowa.
+
+Log podaje jedno i drugie (`wycięcia: N (okrągłych: M)`), więc rozjazd widać od
+razu — patrz [Diagnostyka](7-Diagnostyka).
 
 ---
 

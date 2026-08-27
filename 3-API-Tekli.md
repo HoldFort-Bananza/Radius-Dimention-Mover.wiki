@@ -120,10 +120,42 @@ if (mo is Tekla.Structures.Model.Part mp)
 Blachy konturowe wracają jako `Tekla.Structures.Model.ContourPlate`
 (dziedziczy po `Part`).
 
-⚠️ **`GetBooleans()` zwraca wszystkie operacje boole'owskie**, nie tylko otwory
-— ścięty narożnik też się policzy. Dlatego program loguje śruby i wycięcia
-osobno; jeśli kiedyś zacznie fałszywie wykrywać „otwory", to jest pierwsze
-miejsce do sprawdzenia.
+⚠️ **`GetBooleans()` zwraca wszystkie operacje boole'owskie**, nie tylko
+otwory — ścięty narożnik, wcięcie i dopasowanie też. Trzeba je odsiać samemu:
+
+```csharp
+if (mo is Tekla.Structures.Model.BooleanPart bp
+    && bp.Type == Tekla.Structures.Model.BooleanPart.BooleanTypeEnum.BOOLEAN_CUT)
+{
+    string profil = bp.OperativePart?.Profile?.ProfileString;   // np. "RD22" albo "BL210"
+}
+```
+
+`BooleanTypeEnum` ma trzy wartości: `BOOLEAN_CUT` (wycięcie), `BOOLEAN_ADD`
+(dodanie materiału) i `BOOLEAN_WELDPREP` (przygotowanie spoiny). Tylko pierwsza
+nas interesuje.
+
+**Jak rozpoznać, że wycięcie to otwór.** Po profilu części operacyjnej. Skan
+**wszystkich 5532 operacji boole'owskich** w rzeczywistym modelu dał taki
+rozkład prefiksów:
+
+| Prefiks | Liczba różnych profili | Co to | Otwór? |
+|---|---|---|---|
+| `BL` | 61 | blacha (ścięcia, wcięcia, dopasowania) | **nie** |
+| `RD` | 5 | pręt okrągły — `RD18`…`RD60` | **tak** |
+| `RO` | 5 | rura — `RO35.7*3.2`, `RO406.4*16` | **tak** |
+| `D` | 5 | pręt okrągły — `D22.00`, `D48.30` | **tak** |
+| `O` | 1 | rura — `O33.7*3.2` | **tak** |
+| `PLT` | 1 | `PLT80` | **nie** |
+| `PL` | 1 | `PL3.0` | **nie** |
+
+Stąd wzorzec w `IsRoundHoleCut`: prefiks `RD`/`RO`/`D`/`O`, po którym **od razu
+idzie cyfra**. Wymóg cyfry chroni przed trafieniem w nazwę własną profilu
+zaczynającą się od tych liter.
+
+> Skan robi się przez `model.GetModelObjectSelector()
+> .GetAllObjectsWithType(ModelObject.ModelObjectEnum.BOOLEANPART)`. Uwaga:
+> nazwa członka to `BOOLEANPART` — `PART` **nie istnieje** w tym enumie.
 
 ### Opisy (`Mark`) mają pełną geometrię — i są przesuwalne
 

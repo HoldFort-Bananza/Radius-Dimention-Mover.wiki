@@ -85,7 +85,7 @@ Kolejność nie jest przypadkowa:
 |---|---|
 | `MoveResult` | Wynik dla UI: ile wymiarów znaleziono, ile ustawiono. |
 | `LeaderRay` (prywatna) | Półprosta linii odniesienia: punkt startowy na łuku, kierunek, długość do sprawdzania kolizji. |
-| `PartFacts` (prywatna) | Dane części z modelu: `FaceLongMm`, `FaceShortMm`, `BoltCount`, `BooleanCount`, `Valid`. |
+| `PartFacts` (prywatna) | Dane części z modelu: `FaceLongMm`, `FaceShortMm`, `BoltCount`, `RoundCutCount`, `TotalCutCount`, `Valid`. `HoleCount` = `BoltCount + RoundCutCount` — `TotalCutCount` jest tylko do logu. |
 
 ## Stan i UI
 
@@ -120,9 +120,9 @@ Trzy zasady, które ta ścieżka musi spełniać:
 
 | Gdzie | Co |
 |---|---|
-| `RadiusDimensionMover.csproj` | `<Version>1.3.0</Version>` |
+| `RadiusDimensionMover.csproj` | `<Version>1.4.0</Version>` |
 | `installer/setup.iss` | `#define MyAppVersion "1.3"` |
-| GitHub | tag release `v1.3` |
+| GitHub | tag release `v1.4` |
 
 Rozjazd = błędne powiadomienie o aktualizacji (albo brak powiadomienia, gdy
 powinno być).

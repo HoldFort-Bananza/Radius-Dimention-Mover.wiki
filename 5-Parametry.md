@@ -17,6 +17,7 @@ kliknięcie, bez podawania zmiennych".
 | `OutsideClearancePaperMm` | `8.0` | Prześwit **na papierze** za najdalszą linią wymiarową. |
 | `OutsideFallbackPaperMm` | `10.0` | Odsunięcie na papierze, gdy w tym kierunku nie ma żadnej linii wymiarowej. |
 | `OutsideCorridorFraction` | `0.5` | Połowa szerokości korytarza (× krótszy wymiar płaszczyzny), w którym szukamy linii wymiarowych. |
+| `RoundProfilePattern` | `^(RD\|RO\|D\|O)\d` | Które wycięcie liczy się jako **otwór** — po profilu części operacyjnej. |
 
 ### `OutwardSign` — kiedy zmienić
 
@@ -42,6 +43,29 @@ zapisywane w złych jednostkach** i tekst przelatywał pięciokrotnie za daleko.
 Po poprawce jednostek właściwym zabezpieczeniem jest sprawdzenie, czy droga do
 środka nie przecina innego wymiaru — patrz [Algorytm](2-Algorytm). Ten próg
 jest już tylko dodatkiem.
+
+### `RoundProfilePattern` — co jest otworem
+
+`GetBooleans()` zwraca **każdą** operację boole'owską, więc bez filtra ścięty
+narożnik liczyłby się jak otwór i wypychał tekst na zewnątrz bez potrzeby. Za
+otwór uznajemy wycięcie (`BOOLEAN_CUT`) częścią o **okrągłym** profilu:
+
+| Profil części operacyjnej | Otwór? |
+|---|---|
+| `RD22`, `D48.30` (pręt okrągły) | **tak** |
+| `RO48.3*3.6`, `O33.7*3.2` (rura) | **tak** |
+| `BL210`, `PL3.0`, `PLT80` (blacha) | nie — ścięcie / wcięcie |
+
+Prefiksy pochodzą ze skanu wszystkich 5532 operacji boole'owskich w modelu —
+tabela z liczbami w [Faktach o API](3-API-Tekli).
+
+**Kiedy zmienić.** Gdy w Twoim modelu otwory robi się profilem o innej nazwie
+(np. własnym profilem parametrycznym) — dopisz prefiks do alternatywy. Cyfra po
+prefiksie jest tam celowo: bez niej wzorzec trafiałby w dowolną nazwę własną na
+`D` lub `O`.
+
+⚠️ Nie usuwaj wymogu `BOOLEAN_CUT`. `BOOLEAN_ADD` **dodaje** materiał, a
+`BOOLEAN_WELDPREP` to przygotowanie spoiny — żadne z nich nie jest otworem.
 
 ### `InsideFraction`
 

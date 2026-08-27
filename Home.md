@@ -100,7 +100,7 @@ przyczyną większości problemów w historii tego projektu:
 ## Repozytorium
 
 - Kod: [github.com/HoldFort-Bananza/Radius-Dimention-Mover](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover)
-- Instalator: [Releases](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover/releases) — aktualnie **v1.3**
+- Instalator: [Releases](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover/releases) — aktualnie **v1.4**
 
 > Wiki jest osobnym repozytorium git. Aktualizuje się ją **od razu po** commicie
 > w kodzie — nie da się tego zrobić w jednym commicie. Patrz

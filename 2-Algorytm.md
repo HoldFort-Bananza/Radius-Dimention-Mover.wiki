@@ -159,7 +159,7 @@ Part (rysunek) -> .ModelIdentifier -> Model.SelectModelObject(id)
                -> Tekla.Structures.Model.Part
                     +- GetSolid()     -> MinimumPoint / MaximumPoint
                     +- GetBolts()     -> sruby (stad opisy "1*O13")
-                    +- GetBooleans()  -> wyciecia
+                    +- GetBooleans()  -> wyciecia (filtrowane: tylko okragle)
 ```
 
 Z trzech wymiarów bryły **odrzucamy najmniejszy** — to grubość blachy i nic nie
@@ -192,6 +192,24 @@ if (insideAllowed && CrossesAnySegment(insideRay, obstacles))
 
 **Warunek 1 — brak otworów.** Jakikolwiek otwór oznacza, że w środku jest coś,
 co wymiar mógłby zasłonić.
+
+Za otwory liczą się **śruby** (`GetBolts()`) oraz **wycięcia okrągłe**. Nie
+każde wycięcie jest otworem: `GetBooleans()` zwraca też ścięcia narożników i
+wcięcia, a te niczego w środku nie zajmują. Wycięcie liczy się dopiero wtedy,
+gdy jest to `BOOLEAN_CUT`, a jego część operacyjna ma profil okrągły
+(`RD`/`RO`/`D`/`O` i cyfra) — szczegóły i dane z modelu w
+[Faktach o API](3-API-Tekli).
+
+```
+        blacha 100 x 200, dwa sciecia narozników BL210, zero srub
+        ______________________
+       /                      \        GetBooleans() -> 2
+      /   R8                   \       z tego okraglych -> 0
+     |          . R8            |      => HoleCount = 0 -> tekst MOZE byc w srodku
+     |                          |
+      \                        /       do v1.3: HoleCount = 2 -> tekst leciał
+       \______________________ /       na zewnatrz bez potrzeby
+```
 
 **Warunek 2 — jest miejsce.** Decyduje **krótszy** wymiar płaszczyzny, bo to on
 ogranicza, czy tekst się zmieści. Nie największy wymiar bryły: blacha

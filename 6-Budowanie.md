@@ -41,7 +41,7 @@ cd installer
 ISCC.exe setup.iss
 ```
 
-Wynik: `installer\output\RadiusDimensionMover-Setup-v1.3.exe` (~2,1 MB) —
+Wynik: `installer\output\RadiusDimensionMover-Setup-v1.4.exe` (~2,1 MB) —
 numer w nazwie bierze się z `MyAppVersion` w `setup.iss`.
 
 Jeśli Inno Setup nie jest w `PATH`, typowa ścieżka po instalacji lokalnej:
@@ -78,7 +78,7 @@ do gita.
 Każda wersja ma **własny tag i własny release**. Nie podmieniamy pliku pod już
 opublikowanym tagiem — kto pobrał `v1.0`, ma dostać dokładnie to, co wtedy było.
 
-Aktualnie: **v1.3** (release id `377729589`), tag na czubku `main`.
+Aktualnie: **v1.4** (release id `377753574`), tag na czubku `main`.
 
 ### Krok po kroku
 
@@ -164,7 +164,7 @@ wersję sprzed wielu poprawek.
 
 ### Stare release
 
-- `v1.2`, `v1.1`, `v1.0` — poprzednie wersje, zostawione jako historia.
+- `v1.3`, `v1.2`, `v1.1`, `v1.0` — poprzednie wersje, zostawione jako historia.
 - `Main` / „First Release" — **śmieciowy**, z 25.08: goły `.exe` bez bibliotek
   Tekli, więc nie zadziała u nikogo, kto go pobierze. Zostawiony świadomie,
   ale nie linkuj do niego.
