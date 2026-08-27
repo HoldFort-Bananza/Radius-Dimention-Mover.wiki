@@ -66,6 +66,28 @@ wymiaru. Za wąski korytarz → program nie zauważy łańcucha i tekst wyląduj
 nim; za szeroki → weźmie pod uwagę linie z drugiego końca części i odsunie
 tekst za daleko.
 
+## Wyrównywanie wymiarów
+
+**Nie ma tu żadnej stałej do regulacji** — wyrównanie jest bezwarunkowe i
+wynika z geometrii. Wymiary idące w tę samą stronę (góra / dół / lewo / prawo)
+są dociągane do najdalszego z nich, żeby ich teksty leżały w jednej linii.
+
+Dwie rzeczy, które warto wiedzieć, gdyby wynik zaskoczył:
+
+- **Wyrównanie tylko wydłuża, nigdy nie skraca.** Każda odległość została
+  policzona tak, żeby ominąć przeszkody w swoim kierunku; skrócenie mogłoby
+  wepchnąć wymiar z powrotem na linię wymiarową.
+- **Wymiary umieszczone WEWNĄTRZ części są pomijane.** Tam nie chodzi o równy
+  szereg, a o zmieszczenie się w obrysie.
+
+Skutek uboczny: jeśli jeden wymiar w grupie musi odejść daleko (bo w jego
+kierunku sięga długi łańcuch wymiarowy), pozostałe z tej grupy pójdą za nim.
+To zamierzone — równy szereg jest wart tej ceny. Jeśli w praktyce okaże się, że
+nie, sensownym miejscem na zmianę jest `AlignPlans` w
+`RadiusDimensionService.cs`.
+
+Szczegóły działania: [Algorytm → 2e](2-Algorytm).
+
 ## Odsuwanie opisów od linii odniesienia
 
 | Stała | Wartość | Co robi |

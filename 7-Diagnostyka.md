@@ -29,6 +29,7 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 | `Część: płaszczyzna A x B, śruby: N, wycięcia: M` | Dane, na których oparta jest decyzja. `A` to **krótszy** wymiar — porównaj z `InsideMinShortFaceMm`. |
 | `Droga do środka przecina inny wymiar` | Warunki rozmiarowe dopuszczały środek, ale linia odniesienia weszłaby w wymiar — przekierowano na zewnątrz. |
 | `-> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają Xmm` | Jak daleko sięga opis elementu w tym kierunku — na tej podstawie liczona jest odległość. `(brak w tym kierunku)` = użyto wartości zapasowej. |
+| `Wyrównano N wymiar(y) idące w stronę ...` | Wymiary z tej grupy zostały dociągnięte do najdalszego, żeby leżały w jednej linii. Brak tej linii = nie było grupy z co najmniej dwoma wymiarami w tę samą stronę. |
 | `(Distance na papierze = X przy skali S)` | Faktycznie zapisana wartość. `Distance` jest w mm **na papierze** — jeśli wygląda 5× za duża, sprawdź konwersję. |
 | `Wykryto N lini(i) wymiarowych jako przeszkody` | Ile linii wymiarowych program bierze pod uwagę, żeby nie wepchnąć tam opisu. **`0` przy rysunku z wymiarami = coś nie działa.** |
 | `Opis odsunięty o Xmm - prześwit Ymm` | Skorygowano; `Y` to najmniejszy prześwit od czegokolwiek w nowym miejscu. |
@@ -152,5 +153,6 @@ wierzchu, i potrafi pokazać cudze okno zamiast Tekli.
 | Opisy nachodzą na wymiar | `LeaderCheckLengthFactor` (za krótki zasięg), potem `MarkClearanceMm` |
 | Opis odsunięty **na linię wymiarową** | sprawdź w logu `Wykryto N lini(i) wymiarowych` — jeśli `0`, nie zebrano przeszkód |
 | Opisy odjechały od otworów | `MarkClearanceMm` za duży, `MarkMaximalDistanceMm` |
+| Jeden wymiar odjechał i pociągnął za sobą inne | wyrównanie działa na najdalszym w grupie — sprawdź `linie wymiarowe sięgają` dla każdego z nich |
 | `GetConnectionStatus()` = false przy działającej Tekli | brak `TSAppConfigPatcherTask` / zły `.exe.config` |
 | Przycisk nie reaguje na zmianę rysunku | zdarzenia niezarejestrowane — patrz log przy starcie |

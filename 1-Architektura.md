@@ -31,29 +31,43 @@ zwraca false**, nawet gdy Tekla działa z otwartym modelem. To architektura
 
 ```
 MainForm.RunButton_Click
-  └─ RadiusDimensionService.AutoPlaceWithCollisionAvoidance(log)
-       │
-       ├─ 1. połączenie + pobranie aktywnego rysunku
-       ├─ 2. jedno przejście po arkuszu: zbierz RadiusDimension[] i Mark[]
-       │
-       ├─ 3. TightenMarks(...)                    ← etap 1
-       │      dla każdego opisu: PlacingAttributes = auto z ciasnym zakresem
-       │    CommitChanges()
-       │
-       ├─ 4. dla każdego wymiaru R:               ← etap 2
-       │      TryPlaceByGeometry(...)  →  zwraca LeaderRay
-       │        ├─ CircumCenter(ArcPoint1,2,3) → środek + promień
-       │        ├─ GetPartFacts(...)  → wymiary płaszczyzny + liczba otworów
-       │        ├─ decyzja: wewnątrz czy na zewnątrz
-       │        └─ Attributes.Placing = Fixed; Distance = ±wyliczona; Modify()
-       │      (jeśli null → PlaceUsingFreeMode jako wariant awaryjny)
-       │    CommitChanges()
-       │
-       └─ 5. NudgeMarksOffLeaders(marks, leaderRays)   ← etap 3
-              dla każdego opisu: rzut na promień leadera,
-              jeśli za blisko → przesuń prostopadle o brakującą różnicę
+  |
+  +- RadiusDimensionService.AutoPlaceWithCollisionAvoidance(log)
+       |
+       +- 1. polaczenie + pobranie aktywnego rysunku
+       +- 2. jedno przejscie po arkuszu: zbierz RadiusDimension[] i Mark[]
+       |
+       +- 3. TightenMarks(...)                        <- etap 1
+       |      dla kazdego opisu: PlacingAttributes = auto z ciasnym zakresem
+       |    CommitChanges()
+       |
+       +- 4. CollectDimensionLines(view)  -> List<Segment>
+       |      linie wymiarowe jako przeszkody, czytane RAZ
+       |
+       +- 5. dla kazdego wymiaru R:                   <- etap 2, faza liczenia
+       |      ComputePlan(...)  ->  PlacementPlan  (nic nie zapisuje)
+       |        +- CircumCenter(ArcPoint1,2,3) -> srodek + promien + kierunek
+       |        +- GetPartFacts(...)           -> plaszczyzna + liczba otworow
+       |        +- decyzja wewnatrz/zewnatrz   (w tym test przeciecia)
+       |        +- odleglosc                   (z zasiegu linii wymiarowych)
+       |      (jesli null -> PlaceUsingFreeMode jako wariant awaryjny)
+       |
+       +- 6. AlignPlans(plans)                        <- etap 2, wyrownanie
+       |      grupuje po kierunku i dociaga do najdalszego w grupie
+       |
+       +- 7. dla kazdego planu: ApplyPlan(...) -> Modify() + LeaderRay
+       |    CommitChanges()
+       |
+       +- 8. NudgeMarksOffLeaders(marks, rays, obstacles)   <- etap 3
+              rzut opisu na promien leadera; jesli za blisko,
+              przesun prostopadle w miejsce realnie wolne
             CommitChanges()
 ```
+
+**Dlaczego liczenie jest oddzielone od zapisu:** wyrównanie wymiarów wymaga
+znajomości **wszystkich** planów naraz. Gdyby każdy wymiar był zapisywany od
+razu, nie byłoby czego wyrównywać — stąd `PlacementPlan`, `AlignPlans` i
+`ApplyPlan` jako trzy osobne kroki.
 
 **Trzy etapy, każdy to jedno przejście po obiektach i jeden `CommitChanges()`.**
 Kolejność nie jest przypadkowa:
