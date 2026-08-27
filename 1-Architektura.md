@@ -7,6 +7,7 @@
 | `Program.cs` | Punkt wejścia. Nic więcej — uruchamia `MainForm`. |
 | `MainForm.cs` | Całe UI (jeden przycisk + status + log), połączenie z Teklą, nasłuch zdarzeń Tekli, zapis logu do pliku. |
 | `RadiusDimensionService.cs` | **Cała logika.** Czytanie rysunku, liczenie pozycji, zapis do Tekli. Nie zna UI. |
+| `UpdateCheck.cs` | Sprawdzenie przy starcie, czy na GitHubie jest nowsza wersja. Milczy, gdy wszystko aktualne. |
 | `RadiusDimensionMover.csproj` | .NET Framework 4.8, x64, WinForms. Pakiety NuGet `Tekla.Structures*` 2025.0.0. |
 | `installer/setup.iss` | Inno Setup — instalator. |
 | `installer/fetch-dependencies.ps1` | Pobiera biblioteki Tekla Open API z nuget.org **przy instalacji**. |
@@ -98,6 +99,33 @@ cofania ani śledzenia „na którym rysunku już przesuwano".
   nieszkodliwe (wymiary są liczone od nowa z tych samych danych).
 - **Podpis pod przyciskiem** pokazuje aktualnie otwarty rysunek. Aktualizuje go
   `RefreshState()` wołane ze zdarzeń Tekli.
+
+## Sprawdzanie aktualizacji
+
+Przy starcie `MainForm` odpala w tle `UpdateCheck.StartInBackground(...)`. Ten
+pyta API GitHuba o najnowszy tag release, porównuje z wersją własnego assembly
+i **tylko gdy release jest nowszy** woła callback, który pokazuje klikalny pasek
+nad przyciskiem.
+
+Trzy zasady, które ta ścieżka musi spełniać:
+
+- **Cisza, gdy aktualne.** Brak internetu, błąd API, nieznana odpowiedź — też
+  cisza. Wynik trafia wyłącznie do logu sesji.
+- **Nigdy nie blokuje startu.** `Task.Run` + 5-sekundowe limity; UI nie czeka
+  na sieć.
+- **Nigdy nie wywala programu.** Każdy wyjątek jest tłumiony — to funkcja
+  pomocnicza.
+
+⚠️ **Wersja występuje w trzech miejscach, które muszą się zgadzać:**
+
+| Gdzie | Co |
+|---|---|
+| `RadiusDimensionMover.csproj` | `<Version>1.3.0</Version>` |
+| `installer/setup.iss` | `#define MyAppVersion "1.3"` |
+| GitHub | tag release `v1.3` |
+
+Rozjazd = błędne powiadomienie o aktualizacji (albo brak powiadomienia, gdy
+powinno być).
 
 ## Nasłuch zdarzeń Tekli
 

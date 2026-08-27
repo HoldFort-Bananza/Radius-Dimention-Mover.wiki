@@ -7,6 +7,9 @@ wszystkie wymiary promieni (`R…`) na otwartym rysunku:
 - wymiary idące w tę samą stronę są wyrównane do jednej linii,
 - opisy otworów, które leżałyby na linii odniesienia, są delikatnie odsuwane.
 
+Przy starcie sprawdza też, czy na GitHubie jest nowsza wersja — i mówi o tym
+tylko wtedy, gdy faktycznie jest.
+
 Bez okien dialogowych, bez podawania parametrów — jeden przycisk.
 
 ---
@@ -97,7 +100,7 @@ przyczyną większości problemów w historii tego projektu:
 ## Repozytorium
 
 - Kod: [github.com/HoldFort-Bananza/Radius-Dimention-Mover](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover)
-- Instalator: [Releases](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover/releases) — aktualnie **v1.2**
+- Instalator: [Releases](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover/releases) — aktualnie **v1.3**
 
 > Wiki jest osobnym repozytorium git. Aktualizuje się ją **od razu po** commicie
 > w kodzie — nie da się tego zrobić w jednym commicie. Patrz

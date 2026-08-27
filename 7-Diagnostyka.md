@@ -36,6 +36,9 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 | `(nie udało się uzyskać pełnego prześwitu)` | Żaden z kandydatów nie dał wymaganych `MarkClearanceMm`; wybrano najlepszy. Rysunek jest ciasny — sprawdź wzrokowo. |
 | `Żaden opis nie kolidował` | Nic nie wymagało korekty. **Jeśli wizualnie nachodzą, sprawdź `LeaderCheckLengthFactor`.** |
 | `Wymiar R rozstawiony trybem awaryjnym` | Geometria zawiodła, użyto `Placing=Free`. Zbadaj dlaczego. |
+| `Wersja X jest aktualna` | Sprawdzenie aktualizacji przebiegło i nic nowszego nie ma. |
+| `Dostępna nowsza wersja: X (masz Y)` | Pokazał się też pasek nad przyciskiem. |
+| *(brak którejkolwiek z dwóch linii wyżej)* | Sprawdzenie nie doszło do skutku — brak internetu, timeout albo błąd API. **To nie jest usterka**, program ma działać offline. |
 | `[DIAG] Nie udało się odczytać danych części z modelu` | Nie ma połączenia z modelem albo `SelectModelObject` nic nie zwrócił. |
 
 ## Podglądanie danych rysunku
@@ -156,3 +159,5 @@ wierzchu, i potrafi pokazać cudze okno zamiast Tekli.
 | Jeden wymiar odjechał i pociągnął za sobą inne | wyrównanie działa na najdalszym w grupie — sprawdź `linie wymiarowe sięgają` dla każdego z nich |
 | `GetConnectionStatus()` = false przy działającej Tekli | brak `TSAppConfigPatcherTask` / zły `.exe.config` |
 | Przycisk nie reaguje na zmianę rysunku | zdarzenia niezarejestrowane — patrz log przy starcie |
+| Powiadomienie o aktualizacji przy aktualnej wersji | rozjazd `<Version>` w `.csproj` z tagiem release |
+| Brak powiadomienia, choć nowsza wersja jest | sprawdź log; przy braku obu linii o wersji to problem z siecią, nie z programem |
