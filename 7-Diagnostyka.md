@@ -132,17 +132,31 @@ Przydaje się, żeby przetestować konkretny przypadek bez klikania w Tekli:
 var drawings = dh.GetDrawings();          // DrawingEnumerator
 while (drawings.MoveNext()) { /* .Name, .Mark, .Title1..3 */ }
 
-dh.SetActiveDrawing(drawing, false);
+dh.SetActiveDrawing(drawing, true);       // true = POKAZ w edytorze
 ```
 
-⚠️ **`SetActiveDrawing` NIE otwiera edytora rysunku.** Sprawdzone: po wywołaniu
-`GetActiveDrawing().Mark` zwraca nowy rysunek, ale **na ekranie nic się nie
-zmienia** — operator dalej widzi to, co miał otwarte. Nie da się więc
-przetestować konkretnego rysunku „za operatora"; trzeba go poprosić o otwarcie.
+⚠️ **Drugi argument nazywa się `showDrawing` i domyślnie trzeba go podać jako
+`true`.** Przy `false` rysunek staje się aktywny tylko w API — `GetActiveDrawing()`
+zwraca nowy, `IsAnyDrawingOpen()` też — ale **ekran operatora się nie zmienia**.
+Łatwo z tego wyciągnąć fałszywy wniosek, że API nie umie otwierać rysunków;
+umie. Trzy przeciążenia:
 
-Do wyboru kandydata i tak nie trzeba nic otwierać — `GetModelObjectIdentifiers`
-działa na zamkniętym rysunku (patrz niżej), więc filtruj po częściach i podaj
-operatorowi gotowy numer.
+```csharp
+bool SetActiveDrawing(Drawing drawing);
+bool SetActiveDrawing(Drawing drawing, bool showDrawing);
+bool SetActiveDrawing(Drawing drawing, bool showDrawing, bool forceOpen);
+```
+
+Sprawdzone na `[31345]`: `SetActiveDrawing(d, true)` zwróciło `True`, a operator
+potwierdził, że widzi rysunek na ekranie. Przydają się też
+`IsAnyDrawingOpen()`, `CloseActiveDrawing(bool save)` i `SaveActiveDrawing()`.
+
+**Wniosek praktyczny:** cały cykl „wybierz kandydata → otwórz → zmierz" da się
+zrobić z kodu, bez proszenia operatora o klikanie. Człowiek jest potrzebny
+dopiero do oceny, czy wynik *ładnie wygląda*.
+
+Sam wybór kandydata nie wymaga nawet otwierania — `GetModelObjectIdentifiers`
+działa na zamkniętym rysunku (patrz niżej).
 
 ## Uruchamianie bez UI
 
