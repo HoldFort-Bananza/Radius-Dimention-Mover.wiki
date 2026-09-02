@@ -232,6 +232,27 @@ Dwa wnioski praktyczne:
    się więc na wskaźnik „czy coś wyszło za ramkę", ale **nie** na stabilny
    rozmiar części (patrz [Ślepe uliczki](4-Slepe-uliczki)).
 
+### Opcje zaawansowane Tekli
+
+```csharp
+using Tekla.Structures;
+
+string path = null;
+TeklaStructuresSettings.GetAdvancedOption("XS_FIRM", ref path);   // -> true, sciezka
+```
+
+Przeciążenia: `String`, `Double`, `Int32`, `Boolean` (przez `ref`).
+
+⚠️ **Przy odczycie LICZBOWYM metoda zwraca `true` i `0` dla dowolnej nazwy** —
+także dla takiej, która nie istnieje. Nie da się z niej wyczytać, czy opcja jest
+zdefiniowana. Sondując opcje, **zawsze dołóż nazwę celowo absurdalną** jako
+kontrolę; inaczej `0` z nieistniejącej opcji wygląda jak prawdziwa wartość.
+
+Opcje tekstowe dają prawdziwy sygnał i są wiarygodne.
+
+⚠️ **Ramki rysunku tą drogą nie ma.** `XS_DRAWING_FRAME_MARGIN_*` zwracają `0`
+tak samo jak nazwy wymyślone — patrz [Ślepe uliczki](4-Slepe-uliczki), punkt 18.
+
 ### Opisy (`Mark`) mają pełną geometrię — i są przesuwalne
 
 W przeciwieństwie do wymiarów R:

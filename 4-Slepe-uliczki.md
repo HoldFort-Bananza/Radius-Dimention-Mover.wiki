@@ -470,3 +470,60 @@ policz plany -> wyrownaj -> rozsun kolizje -> PRZYTNIJ DO ARKUSZA -> zapisz
 ```
 
 Tylko ostatni etap skraca, więc żaden wcześniejszy nie może go unieważnić.
+
+---
+
+## 18. Odczytanie RAMKI rysunku (obszaru w obrysie) z API
+
+**Po co:** tekst wymiaru przycięty do krawędzi **papieru** nadal może wejść na
+ramkę rysunku, a przy druku zostać ucięty. Właściwym ograniczeniem jest obszar
+**wewnątrz ramki**, nie arkusz.
+
+**Cztery drogi, wszystkie zamknięte.** Sprawdzone na `[31608]`, arkusz A3:
+
+| Droga | Wynik |
+|---|---|
+| `Drawing.GetSheet().GetAxisAlignedBoundingBox()` | `0..420 x 0..297` — dokładnie **papier** A3, nie ramka |
+| `Drawing.Layout` (`LayoutAttributes`) | tylko `SheetSize {420 x 297}`, `SizeDefinitionMode`, `AutoSizeOptions`, `ListHiddenObjectsInTemplates`. **Żadnych marginesów** |
+| `ContainerView.FrameOrigin` | zwraca `(0; 0; 0)` — mimo nazwy nie opisuje ramki |
+| Obiekty na arkuszu | `sheet.GetObjects()` zwraca **wyłącznie dwa `View`**. Zero linii, polilinii, prostokątów |
+| `Tekla.Structures.Drawing.Frame` | tylko `{Type, Color, TrueColor}` — obramowanie **adnotacji**, nie arkusza |
+
+**Wniosek:** ramka i tabelka pochodzą z szablonu layoutu (`.lay`) i są
+renderowane przy wyświetlaniu oraz druku. **Nie istnieją jako obiekty
+rysunkowe**, więc nie ma czego zmierzyć. Margines od krawędzi papieru musi
+zostać stałą dobraną wzrokowo — patrz `OutsideSheetMarginPaperMm` w
+[Parametrach](5-Parametry).
+
+### ⚠️ Pułapka: `GetAdvancedOption` nie mówi, czy opcja istnieje
+
+Trop podpowiedziany przez dokumentację wygenerowaną przez model językowy:
+opcje zaawansowane `XS_DRAWING_FRAME_MARGIN_LEFT/RIGHT/TOP/BOTTOM` miały podać
+marginesy ramki. Sprawdzone — **nie podają**, ale ważniejsze jest to, *jak* się
+to okazało:
+
+```csharp
+double v = 0;
+TeklaStructuresSettings.GetAdvancedOption("ZUPELNIE_LOSOWY_NAPIS", ref v);
+// zwraca TRUE, v = 0
+```
+
+**Przy odczycie liczbowym metoda zwraca `true` i `0` dla DOWOLNEJ nazwy** — nie
+odróżnia „opcja nie istnieje" od „opcja ma wartość 0". Cztery nazwy
+`XS_DRAWING_FRAME_MARGIN_*` zwróciły `0` dokładnie tak samo, jak nazwy wymyślone
+na potrzeby kontroli.
+
+Metoda **działa** dla opcji tekstowych i te dają prawdziwy sygnał:
+
+```
+XS_FIRM                        = "z:\000_PMJ\Tekla\HFT_Steel_2025\Firm"
+XS_SYSTEM                      = "C:\TeklaStructures\2025.0\environments\germany\..."
+XS_DRAWING_PLOT_FILE_DIRECTORY = ".\Plot-Dateien"
+```
+
+**Reguła:** przy sondowaniu opcji zaawansowanych **zawsze dołóż nazwę celowo
+absurdalną**. Bez niej `0` z nieistniejącej opcji wygląda identycznie jak
+prawdziwa wartość — i można na tym zbudować cały błędny wniosek.
+
+> Nazwa metody z tamtej dokumentacji (`TeklaStructuresSettings.GetValue`) też
+> nie istnieje; poprawna to `GetAdvancedOption(String, ref T)`.

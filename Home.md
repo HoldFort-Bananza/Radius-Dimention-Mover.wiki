@@ -25,7 +25,7 @@ Przeczytaj w tej kolejności — zajmie 15 minut i oszczędzi kilka dni:
 |---|---|---|
 | 1 | [Jak to działa](2-Algorytm) | Sedno: co program liczy i dlaczego tak |
 | 2 | [Fakty o API Tekli](3-API-Tekli) | Jednostki i to, czego API **nie** daje |
-| 3 | [Ślepe uliczki](4-Slepe-uliczki) | Siedemnaście podejść, które **nie** działają, z pomiarami |
+| 3 | [Ślepe uliczki](4-Slepe-uliczki) | Osiemnaście podejść, które **nie** działają, z pomiarami |
 
 ⚠️ **Trzeciej nie pomijaj.** Każde z tych podejść zostało zaimplementowane i
 przetestowane na żywych rysunkach. Bez tej listy prawdopodobnie powtórzysz
