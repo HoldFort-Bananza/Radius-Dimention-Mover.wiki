@@ -487,6 +487,70 @@ szereg, a o zmieszczenie się w obrysie.
 Prawy został wydłużony do poziomu lewego. Efekt: oba teksty na tej samej
 wysokości.
 
+### 2e-bis. Rozsunięcie wymiarów kolidujących ze sobą
+
+Program długo sprawdzał kolizje z liniami wymiarowymi i z opisami otworów, ale
+**nie ze sobą samym**. Na `[31615]` — blasze z pięcioma wymiarami `R` — dwa
+teksty wylądowały **4 mm od siebie**.
+
+```csharp
+AlignPlans(plans, log);
+ResolveTextCollisions(plans, sheetBox, log);   // <- ten etap
+```
+
+#### Jak tekst ucieka
+
+Nie w poprzek cudzej linii, a **za jej koniec**:
+
+```
+   PRZED                              PO
+
+   luk R20 o----o tekst R20           luk R20 o---------o tekst R20
+                 \                                (za koncem linii R30)
+    luk R30 o-----X----------o        luk R30 o-----------------o
+                  ^                                   tekst R30
+            tekst R20 na linii R30
+```
+
+Powód jest ilościowy: kierunki `R30` i `R20` różnią się o **14°**, więc odejście
+w poprzek kosztuje **38 mm** jazdy, a minięcie końca linii — **18 mm**.
+
+Oba warunki naraz, w postaci zamkniętej, bez iteracji:
+
+| Warunek | Jak liczony |
+|---|---|
+| odstęp tekstów ≥ `g` | równanie kwadratowe w `t`, większy pierwiastek |
+| minięcie końca cudzej linii | rzut rośnie liniowo w `t`, więc wystarczy przekroczyć `L + margines` |
+
+#### Wymiar WEWNĄTRZ części skraca, nie wydłuża
+
+Dla tekstu w obrysie „dalej” znaczy **głębiej w materiał** — na `[21143]`
+wypchnięcie dało `Distance` 180 mm w blasze szerokiej **168 mm**, czyli tekst
+wychodził drugą stroną. Wewnątrz kolizję rozwiązuje więc **skrócenie** (mniejszy
+pierwiastek tego samego równania): tekst wraca do narożnika, który opisuje, gdzie
+nie ma łańcuchów wymiarowych do omijania.
+
+#### Trzy zabezpieczenia
+
+1. **Obaj z pary są kandydatami** do ustąpienia — ustępuje tańszy.
+2. Rozwiązanie wyprowadzające tekst **za arkusz jest odrzucane**
+   (`SheetEdgeMarginPaperMm`).
+3. Gdy nic nie przechodzi — **nie ruszaj niczego** i powiedz o tym w logu.
+
+> Lepiej zostawić kolizję niż zrobić coś gorszego. Trzy podejścia bez tych
+> zabezpieczeń opisują [Ślepe uliczki](4-Slepe-uliczki), punkt 13 — każde psuło
+> rysunek inaczej.
+
+#### Zasięg, zmierzony na całym modelu
+
+| | Rysunków ze 110 |
+|---|---|
+| zmienia zachowanie | **1** (`[31615]`, 4 mm → 15 mm) |
+| odmawia, zostawia stan sprzed zmiany | 3 |
+| tekst poza arkuszem | **0** |
+
+---
+
 ### 2f. Zapis
 
 ```csharp

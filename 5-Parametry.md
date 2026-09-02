@@ -17,6 +17,10 @@ kliknięcie, bez podawania zmiennych".
 | `OutsideClearancePaperMm` | `14.0` | Prześwit **na papierze** za najdalszą linią wymiarową. |
 | `OutsideFallbackPaperMm` | `10.0` | Odsunięcie na papierze, gdy w tym kierunku nie ma żadnej linii wymiarowej. |
 | `OutsideCorridorFraction` | `0.5` | Połowa szerokości korytarza (× krótszy wymiar płaszczyzny), w którym szukamy linii wymiarowych. |
+| `MinTextGapPaperMm` | `15.0` | Minimalny odstęp **między tekstami** dwóch wymiarów R (mm papieru). |
+| `SheetEdgeMarginPaperMm` | `12.0` | Rozsuwanie nigdy nie wyprowadzi tekstu bliżej niż tyle od krawędzi arkusza. |
+| `LeaderEndMarginPaperMm` | `8.0` | O tyle tekst musi minąć **koniec** cudzej linii odniesienia. |
+| `MinInsideLeaderPaperMm` | `4.0` | Dolna granica długości linii przy skracaniu wymiaru wewnętrznego. |
 | `RoundProfilePattern` | `^(RD\|RO\|D\|O)\d` | Które wycięcie liczy się jako **otwór** — po profilu części operacyjnej. |
 
 ### `OutwardSign` — kiedy zmienić

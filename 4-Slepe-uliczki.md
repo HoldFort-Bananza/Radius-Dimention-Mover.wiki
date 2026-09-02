@@ -261,3 +261,119 @@ krawędzią blachy (`124,3`) a górą dolnego widoku (`122,4`) zostają 2 mm.
 kierunku dla wcięć tekst idzie w górę, gdzie miejsce jest. Zabezpieczenia od
 obcych widoków **nie** dodano — nie ma czym go zweryfikować, patrz
 [Ograniczenia](8-Ograniczenia).
+
+---
+
+## 12. Automatyczne wykrywanie kolizji z POLICZONEJ pozycji tekstu
+
+**Co próbowano:** przelot po całym modelu, który sam ocenia, czy tekst nie
+wyszedł za arkusz, nie wpadł na obcy widok i czy dwa teksty nie nachodzą.
+Wszystko z API, bez oglądania ekranu.
+
+**Dlaczego zawodzi jako sędzia:** pozycja tekstu jest **szacowana**
+(`łuk + kierunek × Distance`), bo `RadiusDimension` jej nie udostępnia. Do
+**wyrównywania** wymiarów między sobą to wystarcza — błąd jest dla wszystkich
+ten sam i się skraca. Do orzekania „nachodzi / nie nachodzi", gdzie liczą się
+pojedyncze milimetry, jest za zgrubna.
+
+**Pomiar:** trzy razy w jednej sesji narzędzie pomiarowe skłamało, za każdym
+razem inaczej:
+
+| Wpadka | Skutek |
+|---|---|
+| „czy to własny widok wymiaru" zgadywane po rozmiarze bboxa | **14 fałszywych trafień na 8 rysunkach**; naprawione przez `IsSameDatabaseObject` |
+| bbox obcego widoku uznany za „obszar zajęty" | `[11343]` zgłoszony przy zagłębieniu **0,9 mm** w pusty narożnik obwiedni |
+| monitor odczytał **stary plik wyników** poprzedniego przelotu | podano zasięg 16% zamiast prawdziwych 2,7% |
+
+**Wniosek:** przelot jest bezcenny do wykrywania **awarii** (15 rysunków nie
+dało się otworzyć) i do mierzenia **zasięgu zmiany progu**. Nie nadaje się do
+oceny „ładnie / nieładnie" — tu potrzebne jest oko operatora.
+
+⚠️ **Zanim uwierzysz automatowi, zweryfikuj sam automat.** I **usuń stary plik
+wyników przed startem** — monitor czekający na „plik istnieje" policzy dane z
+poprzedniego przebiegu.
+
+---
+
+## 13. Rozsuwanie kolidujących wymiarów R przez „odsuń dalej"
+
+Trzy podejścia, trzy różne sposoby zepsucia rysunku. Wszystko zmierzone na
+`[31615]` — blacha z **pięcioma** wymiarami `R`, gdzie `R30` i `R20` mają
+kierunki rozchodzące się pod **14°** (iloczyn skalarny 0,97), czyli praktycznie
+jeden korytarz.
+
+### 13a. Odsuń ten, który jest sam w grupie wyrównania
+
+Teksty się rozjechały, ale **linia `R30` zaczęła przechodzić przez tekst `R20`**.
+
+Klucz: **odległość tekstu od linii nie zależy od długości tej linii.** Tekst
+`R20` leży 1,1 mm od linii `R30` zawsze. Wydłużenie sprawia tylko, że linia tam
+**dochodzi**:
+
+```
+   Distance 44,3mm   linia konczy sie 3,7mm PRZED tekstem R20   -> ok
+   Distance 70,1mm   linia przechodzi przez tekst R20           -> zle
+```
+
+Tekst `R20` rzutuje się na **48 mm** tej linii — stąd granica.
+
+### 13b. Odsuń w poprzek ten, którego tekst leży na cudzej linii
+
+Przy 14° między kierunkami przyrost prześwitu w poprzek to zaledwie
+`0,235 mm` na milimetr jazdy. Na 9 mm prześwitu trzeba **38 mm**. Do tego
+`AlignPlans` dociągnął partnera z grupy do nowej pozycji — i trzy teksty
+wylądowały **5 mm od krawędzi arkusza** (`y = 205` przy arkuszu 210 mm).
+
+### 13c. Wypchnij dalej tekst umieszczony WEWNĄTRZ części
+
+Dla wymiaru wewnętrznego „dalej" znaczy **głębiej w materiał**. Na `[21143]`:
+
+```
+Distance 36mm na papierze x skala 5 = 180mm w modelu
+szerokosc plaszczyzny blachy        = 168mm
+```
+
+Tekst został wysłany 180 mm w głąb blachy szerokiej 168 mm — **wychodził drugą
+stroną poza obrys**, obchodząc `InsideFraction`.
+
+### Co ostatecznie działa
+
+Tekst **przeskakuje za koniec** cudzej linii, zamiast odchodzić od niej w
+poprzek — tanie właśnie dlatego, że kierunki są prawie równoległe (18 mm zamiast
+38 mm). Wymiar **wewnętrzny** rozwiązuje kolizję **skróceniem**, wracając do
+narożnika, który opisuje.
+
+Plus trzy zabezpieczenia, których brakowało wszystkim trzem próbom:
+
+1. **obaj z pary są kandydatami**, ustępuje tańszy,
+2. rozwiązanie wyprowadzające tekst **za arkusz jest odrzucane**,
+3. gdy nic nie przechodzi — **nie ruszaj niczego** i powiedz o tym w logu.
+
+> **Wspólny mianownik wszystkich trzech błędów:** „popraw" znaczyło u mnie
+> „przesuń dalej", bez sprawdzenia, czy *dalej* w ogóle istnieje. Arkusz ma
+> krawędzie, blacha ma drugą stronę, a linia odniesienia nie znika, gdy się ją
+> wydłuża.
+
+---
+
+## 14. Symetryczna para wymiarów WEWNĄTRZ blachy
+
+**Czego nie da się naprawić w ogóle:** dwa identyczne zaokrąglenia na
+przeciwległych narożnikach, oba z tekstem wewnątrz.
+
+**Pomiar na `[21143]`** (blacha 168 × 197, dwa `R20`):
+
+```
+oba teksty po 11,8mm od swoich narozników, 3,3mm od siebie
+```
+
+Oba jadą po przekątnych **ku sobie** i spotykają się w środku blachy. Żeby
+uzyskać 15 mm odstępu, jeden musiałby wrócić o 15 mm — czyli mieć długość
+`11,8 − 15 = −3,2 mm`. Ujemną. Maksimum osiągalne skróceniem jednego do dolnej
+granicy 4 mm to **7,8 mm** odstępu.
+
+**Wniosek:** program **odmawia** i zostawia stan sprzed zmiany, mówiąc o tym w
+logu. Prawdziwym rozwiązaniem byłoby wysłanie jednego z nich **na zewnątrz** albo
+zróżnicowanie głębokości w parze (np. 0,35 i 0,20 zamiast dwóch po 0,35) — nie
+zrobione, bo dotyczy 3 rysunków na 110, a każda zmiana `InsideFraction` rusza
+wszystkie.
