@@ -22,7 +22,7 @@ kliknięcie, bez podawania zmiennych".
 | `LeaderEndMarginPaperMm` | `8.0` | O tyle tekst musi minąć **koniec** cudzej linii odniesienia. |
 | `MinInsideLeaderPaperMm` | `4.0` | Dolna granica długości linii przy skracaniu wymiaru wewnętrznego. |
 | `InsideRayMarginPaperMm` | `15.0` | Zapas odcinka testu „droga do środka”, w mm **papieru** × skala. |
-| `OutsideSheetMarginPaperMm` | `12.0` | Tekst nigdy nie ląduje bliżej niż tyle od krawędzi arkusza. |
+| `OutsideSheetMarginPaperMm` | `25.0` | Tekst nigdy nie ląduje bliżej niż tyle od krawędzi **papieru**. |
 | `RoundProfilePattern` | `^(RD\|RO\|D\|O)\d` | Które wycięcie liczy się jako **otwór** — po profilu części operacyjnej. |
 
 ### `OutwardSign` — kiedy zmienić
@@ -122,6 +122,26 @@ Przykłady zmienionych: `[11179]` (110 mm), `[11286]` (96 mm), `[11353]` (75 mm)
 
 Ułamek **krótszego wymiaru płaszczyzny** (w modelu). Na blachy 141 mm
 szerokości daje ~49 mm — tekst siedzi w środku przy narożniku.
+
+### `OutsideSheetMarginPaperMm` — dlaczego aż 25 mm
+
+Bo margines liczy się od krawędzi **papieru**, a musi pokryć dwie rzeczy naraz,
+z których **żadnej API nie podaje**:
+
+1. **odsunięcie ramki** rysunku od brzegu papieru — ramki nie da się odczytać,
+   patrz [Ślepe uliczki](4-Slepe-uliczki), punkt 18,
+2. **rozmiar samego tekstu**, który rozciąga się wokół punktu zaczepienia —
+   `RadiusDimension` nie podaje rozmiaru tekstu tak samo, jak nie podaje jego
+   położenia.
+
+Przy `12.0` operator zgłosił, że tekst **dotyka górnej ramki**, co przy druku
+groziłoby ucięciem: „po to jest granica by się zatrzymać przed nią, nie na niej”.
+Przy `25.0` górna krawędź jest czysta (sprawdzone na `[31608]`, A3, skala 1:10).
+
+⚠️ Zacisk działa **równomiernie z czterech stron**. Problem występuje w praktyce
+tylko przy **górnej** krawędzi, bo tam trafiają wymiary z grupy wyrównania
+„w stronę góry”. Gdyby kiedyś 25 mm okazało się za dużo przy bokach, właściwą
+zmianą jest **osobny margines dla góry**, nie obniżenie wspólnej wartości.
 
 ### `DiagonalTieTolerance`
 
