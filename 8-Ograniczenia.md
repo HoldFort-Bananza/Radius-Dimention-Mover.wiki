@@ -113,11 +113,14 @@ razu — patrz [Diagnostyka](7-Diagnostyka).
   modelu, 7 widoków, 20 zestawów wymiarowych) **nie ma ani jednego wymiaru R** —
   promienie opisywane są na rysunkach pojedynczych części. Zanim ktoś będzie to
   naprawiał, warto najpierw znaleźć zestawczy, który faktycznie ma wymiary `R`.
-- **Bryła z modelu ≠ obrys w widoku.** `GetPartFacts` odrzuca najmniejszy z
-  `dx/dy/dz` jako grubość, co działa tylko dla części leżącej **równolegle do
-  osi globalnych**. Blacha ustawiona skośnie daje rozdmuchany bounding box i
-  błędne `FaceShortMm`. W modelu, na którym pracowano, takich części jest 8 na
-  1685 blach konturowych — patrz [Diagnostyka](7-Diagnostyka).
+- ~~**Bryła z modelu ≠ obrys w widoku.**~~ **Obsłużone od v1.7** — dla blachy
+  leżącej skośnie rozmiar płaszczyzny liczony jest z konturu. Patrz
+  [Algorytm](2-Algorytm#2b-dane-cz%C4%99%C5%9Bci-z-modelu).
+- **Blacha przycięta ma kontur większy niż bryłę.** `Contour` opisuje blachę
+  **przed** operacjami boole'owskimi, `GetSolid()` **po** nich. Dla blachy
+  przyciętej kontur zawyża (zmierzone na `[31609]` `BL30`: kontur 295 mm, bryła
+  256 mm). Dlatego kontur bierzemy **tylko** dla blach skośnych, gdzie bryła
+  jest bezużyteczna — te dwa źródła nie zastępują się wzajemnie.
 
 ---
 

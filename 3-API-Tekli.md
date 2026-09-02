@@ -172,6 +172,13 @@ if (modelPart is Tekla.Structures.Model.ContourPlate plate)
 }
 ```
 
+⚠️ **`Contour` opisuje blachę PRZED operacjami boole'owskimi**, a
+`GetSolid()` **PO** nich. Dla blachy przyciętej kontur jest większy od bryły
+(`[31609]` `BL30`: kontur 295 mm, bryła 256 mm). Dla blachy przechylonej jest
+odwrotnie — bryła jest rozdmuchana, bo jej bounding box wyrównany jest do osi
+globalnych (`[11227]` `BL15`: bryła `145 × 260 × 246`, kontur `145 × 343`).
+Żadne z tych źródeł nie zastępuje drugiego.
+
 `Chamfer.ChamferTypeEnum` ma osiem wartości: `CHAMFER_NONE`, `CHAMFER_LINE`,
 `CHAMFER_ROUNDING`, `CHAMFER_ARC`, `CHAMFER_ARC_POINT`, `CHAMFER_SQUARE`,
 `CHAMFER_SQUARE_PARALLEL`, `CHAMFER_LINE_AND_ARC`. Wymiar `R` dają trzy

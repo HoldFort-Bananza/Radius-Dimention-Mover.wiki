@@ -172,6 +172,60 @@ płaszczyzny.
 | `174,8 × 10 × 168` | 10 | 168 | 174,8 |
 | `141,3 × 20 × 538` | 20 | 141,3 | 538 |
 
+#### ⚠️ Blacha skośna — bryła kłamie
+
+Bounding box jest wyrównany do osi **globalnych**, więc reguła „odrzuć
+najmniejszy wymiar" działa tylko dopóki część leży równolegle do tych osi.
+Blacha przechylona daje box rozdmuchany w każdym kierunku:
+
+```
+   blacha BL15 przechylona o ~43 stopnie
+
+        bounding box wyrownany do osi
+     +-----------------------------+
+     |            /\               |     bbox:  145 x 260 x 246
+     |          /    \             |     "grubosc" = 145  (!!)
+     |        /        \           |     FaceShort = 246
+     |      /  blacha    \         |
+     |    /       15mm     \       |     realnie: 145 x 343
+     |  /                    \     |
+     +-----------------------------+
+```
+
+Dla takiej części rozmiar liczymy z **konturu**, w jego własnej płaszczyźnie:
+
+```
+ContourPlate.Contour.ContourPoints
+    -> normalna plaszczyzny (iloczyn wektorowy dwoch krawedzi)
+    -> jesli normalna NIE jest rownolegla do osi -> czesc jest skosna
+    -> obracajace sie suwmiarki po krawedziach obrysu -> najmniejsza szerokosc
+```
+
+**Najmniejsza szerokość**, nie bounding box obrysu — bo to ona ogranicza, czy
+tekst zmieści się w materiale. Dla wielokąta wypukłego kierunek najmniejszej
+szerokości jest zawsze prostopadły do którejś krawędzi, więc wystarczy
+sprawdzić krawędzie.
+
+**Tylko dla blach skośnych.** Żadne z dwóch źródeł nie jest lepsze zawsze:
+
+| Źródło | Zaleta | Wada |
+|---|---|---|
+| `GetSolid()` | jest **po** wycięciach → realny obrys | wyrównana do osi globalnych → bezużyteczna przy przechyleniu |
+| `Contour` | zawsze we własnej płaszczyźnie → odporny na przechylenie | opisuje blachę **przed** wycięciami → dla przyciętej zawyża |
+
+Zmierzone na wszystkich **125** blachach w modelu, które mają wymiar `R`:
+
+| | Blach |
+|---|---|
+| oba sposoby zgodne w granicach 1 mm | 121 |
+| skośne — bryła zawyża o ~100 mm (`[11227]`, `[11178]`, `[1.1178]`) | 3 |
+| przycięta — kontur zawyża (`[31609]`, 256 → 295) | 1 |
+| **zmienia decyzję wewnątrz / na zewnątrz** | **0** |
+
+Warunek na skośność bierze kontur dokładnie tam, gdzie bryła jest bezużyteczna,
+i nie rusza pozostałych 122 przypadków. Blacha przycięta nie potrzebuje osobnego
+wyjątku — sama wypada z warunku.
+
 ### 2c. Wklęsłe czy wypukłe — w którą stronę jest „na zewnątrz"
 
 To decyduje o **znaku** `Distance`, a znak decyduje, po której stronie łuku

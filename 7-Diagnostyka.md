@@ -29,6 +29,7 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 |---|---|
 | `Część: płaszczyzna A x B, śruby: N, wycięcia: M (okrągłych: K)` | Dane, na których oparta jest decyzja. `A` to **krótszy** wymiar — porównaj z `InsideMinShortFaceMm`. Za otwory liczy się `N + K`, **nie** `N + M`: `M − K` to ścięcia i wcięcia, które w środku niczego nie zajmują. Duże `M` przy `K = 0` to normalna, ścinana blacha. |
 | `Droga do środka przecina inny wymiar` | Warunki rozmiarowe dopuszczały środek, ale linia odniesienia weszłaby w wymiar — przekierowano na zewnątrz. |
+| `Część leży skośnie w modelu - rozmiar płaszczyzny z konturu: A x B (bryła dawała C x D)` | Bounding box bryły był bezużyteczny (część przechylona), więc rozmiar wzięto z konturu. Rozbieżność `C` vs `A` rzędu 100 mm jest tu normalna. |
 | `promień łuku N mm (łuk WKLĘSŁY - kierunek odwrócony)` | Rozpoznano **wcięcie**, nie zaokrąglony narożnik: kierunek i znak `Distance` są odwrócone, a wariant „wewnątrz" wyłączony. Brak tej adnotacji przy widocznym wcięciu = wypukłość nie została rozpoznana, sprawdź `ShapeByRadius`. |
 | `-> tekst NA ZEWNĄTRZ: linie wymiarowe sięgają Xmm` | Jak daleko sięga opis elementu w tym kierunku — na tej podstawie liczona jest odległość. `(brak w tym kierunku)` = użyto wartości zapasowej. |
 | `Wyrównano N wymiar(y) idące w stronę ...` | Wymiary z tej grupy zostały dociągnięte do najdalszego, żeby leżały w jednej linii. Brak tej linii = nie było grupy z co najmniej dwoma wymiarami w tę samą stronę. |
