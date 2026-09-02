@@ -73,6 +73,86 @@ Wszystko inne z `bin/` i `obj/` jest ignorowane, podobnie
 `installer/output/` — skompilowany instalator trafia do GitHub Releases, nie
 do gita.
 
+Od 02.09.2026 ignorowany jest też wzorzec `20??-??-??-??????-*.txt`. To nazwy,
+jakie nadaje plikom `/export` w Claude Code, a ten zapisuje **do katalogu
+roboczego**, czyli do środka repozytorium. Jedna długa sesja zostawiła tam plik
+9586 linii / 604 KB, który git pokazał jako nowe treści, a aplikacja
+zaproponowała jako gotowy pull request — czyli jedno kliknięcie od
+opublikowania całej rozmowy w publicznym repo. Wzorzec celuje w prefiks z datą
+i godziną, więc zwykłych plików `.txt` nie rusza.
+
+## Praca z gitem: gałęzie i pull requesty
+
+Do v1.10 wszystko szło **prosto na `main`** z terminala. Od 02.09.2026 pracujemy
+na gałęziach z pull requestem, ale nie dla przeglądu kodu — programista jest
+jeden. Powód jest inny: `main` jest jednocześnie **bazą wydania**. Tag na
+GitHubie, `<Version>` w `.csproj`, `MyAppVersion` w `setup.iss` i kopia w
+`%LOCALAPPDATA%\Programs\` muszą zgadzać się z jednym commitem. Rozgrzebany
+eksperyment z rozstawianiem wrzucony na `main` niszczy punkt, z którego da się
+odtworzyć działający program.
+
+Podział, żeby nie robić ceremonii z drobiazgów:
+
+| Rodzaj zmiany | Jak |
+|---|---|
+| geometria rozstawiania, progi, kolejność potoku | **gałąź + PR** — tu psuje się cicho i widać to tylko na rysunku |
+| wiki, README, `.gitignore`, podniesienie wersji | prosto na `main` |
+
+Gałąź daje **tani odwrót**: `git switch main` przywraca znany dobry stan do
+przebudowania. Nie chroni przed zepsuciem — przed tym chroni zestaw regresyjny
+z [Diagnostyki](7-Diagnostyka), przelatywany przed wydaniem.
+
+⚠️ **`bin/x64/Debug/net48/*.exe` jest śledzony celowo** (patrz sekcja wyżej), więc
+dwie gałęzie z różnymi buildami wejdą w konflikt na binarce. Po przeskoku między
+gałęziami **przebuduj**, nie próbuj tego scalać.
+
+### `gh` nie jest zainstalowany — PR-y przez REST API
+
+Sprawdzone: nie ma go ani w `PATH`, ani w `Program Files`, ani w
+`%LOCALAPPDATA%`. PR składa się tym samym sposobem, co release — token z
+magazynu poświadczeń gita, opis złożony w Pythonie, wysyłka przez
+`--data-binary @plik.json` (wielolinijkowy tekst wprost w `-d` daje `400`):
+
+```bash
+GH_TOKEN=$(printf 'protocol=https
+host=github.com
+
+' | git credential fill   | sed -n 's/^password=//p')
+curl -s -X POST -H "Authorization: Bearer $GH_TOKEN"   -H "Accept: application/vnd.github+json"   --data-binary @pr.json   https://api.github.com/repos/HoldFort-Bananza/Radius-Dimention-Mover/pulls
+unset GH_TOKEN
+```
+
+`pr.json` to `{"title": ..., "head": "<gałąź>", "base": "main", "body": ...}`.
+
+**Scalenie PR-a przez API blokuje klasyfikator auto mode w Claude Code** —
+otwarcie PR-a przechodzi, `PUT .../merge` nie. Merge klika operator na stronie
+PR-a i to jest właściwy podział: to on ocenia, czy rozstawienie wygląda dobrze.
+GitHub nie ma tu włączonego automatycznego kasowania gałęzi po scaleniu, więc
+zostaje przycisk **Delete branch**.
+
+### ⚠️ Tag `Main` przysłania gałąź `main`
+
+W repo istnieje tag **`Main`** (dużą literą) od śmieciowego release'u z 25.08
+(patrz [Stare release](#stare-release)) — i gałąź **`main`** małą. Windows nie
+rozróżnia wielkości liter w nazwach plików, więc git nie wie, o który ref
+pytasz:
+
+```
+warning: refname 'main' is ambiguous.
+```
+
+Skutki są realne: `git checkout refs/heads/main` wrzuca w **detached HEAD**, a
+`git pull` odmawia wtedy działania („You are not currently on a branch"). Obejście
+jest jedno słowo:
+
+```bash
+git switch main
+```
+
+Tagu **nie kasuj bez decyzji** — wisi na nim tamten release. Jeśli dwuznaczność
+zacznie przeszkadzać, usuń najpierw sam release (i tak nie działa u nikogo, kto
+go pobierze), a potem tag; nie odwrotnie.
+
 ## Wydawanie nowej wersji
 
 Każda wersja ma **własny tag i własny release**. Nie podmieniamy pliku pod już

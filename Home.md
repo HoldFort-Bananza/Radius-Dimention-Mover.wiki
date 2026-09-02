@@ -39,9 +39,12 @@ kilka dni pracy.
 
 → [Diagnostyka](7-Diagnostyka) — jak czytać log, tabela objawów i przyczyn.
 
-### Wydajesz nową wersję
+### Wydajesz nową wersję albo ruszasz kod
 
-→ [Budowanie i wydawanie](6-Budowanie) — kompilacja, instalator, release.
+→ [Budowanie i wydawanie](6-Budowanie) — kompilacja, instalator, release, a od
+v1.10 także praca na gałęziach i pull requestach: **zmiany w rozstawianiu idą
+przez gałąź**, drobiazgi prosto na `main`. Tam też pułapka z tagiem `Main`,
+który przysłania gałąź `main` na Windowsie.
 
 ---
 
@@ -54,7 +57,7 @@ kilka dni pracy.
 | [3. Fakty o API Tekli](3-API-Tekli) | Jednostki, co API daje, a czego **nie** daje |
 | [4. Ślepe uliczki](4-Slepe-uliczki) | Co próbowano i dlaczego nie działa |
 | [5. Parametry](5-Parametry) | Każda stała: co robi, jak zmienić |
-| [6. Budowanie i wydawanie](6-Budowanie) | Kompilacja, instalator, GitHub Release |
+| [6. Budowanie i wydawanie](6-Budowanie) | Kompilacja, instalator, GitHub Release, gałęzie i PR-y |
 | [7. Diagnostyka](7-Diagnostyka) | Log, podglądanie danych rysunku, testowanie |
 | [8. Znane ograniczenia](8-Ograniczenia) | Czego program nie potrafi i dlaczego |
 
