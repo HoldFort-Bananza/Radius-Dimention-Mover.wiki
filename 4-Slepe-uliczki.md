@@ -377,3 +377,96 @@ logu. Prawdziwym rozwiązaniem byłoby wysłanie jednego z nich **na zewnątrz**
 zróżnicowanie głębokości w parze (np. 0,35 i 0,20 zamiast dwóch po 0,35) — nie
 zrobione, bo dotyczy 3 rysunków na 110, a każda zmiana `InsideFraction` rusza
 wszystkie.
+
+---
+
+## 15. Odcinek testu „droga do środka" liczony z długości części
+
+**Co próbowano:** sprawdzać, czy droga tekstu do wnętrza części nie przecina
+innego wymiaru, na odcinku:
+
+```csharp
+Length = FaceShortMm * InsideFraction          // 135 x 0,35 =  47 mm
+       + FaceLongMm  * LeaderCheckLengthFactor // 330 x 1,5  = 495 mm
+                                               //             = 542 mm
+```
+
+**Dlaczego nie działa:** tekst przebywa **47 mm**, a sprawdzany odcinek ma
+**542 mm** — jedenaście razy więcej i o 200 mm dłużej niż cała blacha (330 mm).
+Taka półprosta wychodzi daleko poza część i trafia na linie wymiarowe, które nie
+mają z tym wymiarem nic wspólnego.
+
+Skutek jest **systematyczny**: im dłuższa blacha, tym pewniej tekst zostaje
+wyrzucony na zewnątrz bez powodu. Zgłoszone przez operatora na `[1.1178]`
+(blacha 135 × 330) słowami „wyrzuciło je poza blachę".
+
+**Skąd się wzięło:** `LeaderCheckLengthFactor` zaprojektowano do **innego
+zadania** — sprawdzania, które opisy otworów leżą na linii odniesienia wymiaru
+wyrzuconego **na zewnątrz**. Tam leader bywa długi i długi odcinek jest
+poprawny. Przeniesiony do testu drogi **do wnętrza**, gdzie droga jest krótka i
+znana z góry, przestał mieć sens.
+
+**Zasięg naprawy, zmierzony na modelu: +18 wymiarów wraca do środka blachy.**
+
+⚠️ **Nie używaj tej samej stałej w dwóch zadaniach o innej geometrii.** Nazwa
+`LeaderCheckLengthFactor` nie mówi, do którego z nich należy.
+
+---
+
+## 16. Zapas odcinka w jednostkach modelu zamiast papieru
+
+**Co próbowano:** zastąpić powyższe przez `droga tekstu + 30 mm`, gdzie 30 mm w
+jednostkach **modelu**.
+
+**Dlaczego nie działa:** zapas ma pokryć **rozmiar tekstu**, a rozmiar tekstu
+jest własnością **papieru**. 30 mm modelu to:
+
+| Skala | Na papierze |
+|---|---|
+| 1:5 | 6 mm |
+| 1:10 | **3 mm** |
+
+Mniej niż sam tekst. Test przestał odpalać się zupełnie — **0 odrzuceń na 101
+rysunkach**, przy czym przed zmianą odrzucał regularnie.
+
+**Poprawnie:** `InsideRayMarginPaperMm * scale`, czyli 15 mm papieru.
+
+> To była **ta sama pomyłka w jednostkach**, która historycznie kosztowała ten
+> projekt najwięcej — popełniona ponownie, w nowej stałej, przy pełnej
+> świadomości pierwowzoru. Za każdym razem, gdy dopisujesz stałą wyrażającą
+> odległość, zadaj pytanie: **papier czy model?**
+
+---
+
+## 17. Zabezpieczenie ograniczające odległość wpisane w miejsce jej liczenia
+
+**Co próbowano:** przycinać odległość do krawędzi arkusza w `ComputePlan`, czyli
+tam, gdzie odległość jest pierwotnie liczona.
+
+**Dlaczego nie działa:** po `ComputePlan` biegną jeszcze **wyrównanie** i
+**rozsuwanie kolizji**, a wyrównanie tylko **wydłuża**:
+
+```
+Przyciete do arkusza: 53,1mm -> 48mm
+Wyrownano 2 wymiary idace w strone gory do jednej linii
+   (Distance = -66,1)   <- ten poszedl DALEJ niz przyciety
+```
+
+**To był CZWARTY raz w jednej sesji**, gdy zabezpieczenie zostało obejście przez
+późniejszy etap potoku:
+
+| Etap | Co obeszło zabezpieczenie |
+|---|---|
+| Rozsuwanie kolizji, próba 1 | odsunięcie tekstu przeniosło **linię** na drugi tekst |
+| Rozsuwanie kolizji, próba 2 | wyrównanie dociągnęło partnera i wyrzuciło teksty **za kartkę** |
+| Rozsuwanie kolizji, próba 3 | „dalej" dla wymiaru wewnętrznego znaczyło **głębiej w materiał** |
+| Zacisk arkusza, próba 1 | **wyrównanie** wydłużyło plan ponad limit |
+
+**Reguła:** zabezpieczenie ograniczające odległość należy do **końca potoku**,
+nie do miejsca, gdzie odległość jest liczona. Kolejność:
+
+```
+policz plany -> wyrownaj -> rozsun kolizje -> PRZYTNIJ DO ARKUSZA -> zapisz
+```
+
+Tylko ostatni etap skraca, więc żaden wcześniejszy nie może go unieważnić.

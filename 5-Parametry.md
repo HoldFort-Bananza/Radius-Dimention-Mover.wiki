@@ -21,6 +21,8 @@ kliknięcie, bez podawania zmiennych".
 | `SheetEdgeMarginPaperMm` | `12.0` | Rozsuwanie nigdy nie wyprowadzi tekstu bliżej niż tyle od krawędzi arkusza. |
 | `LeaderEndMarginPaperMm` | `8.0` | O tyle tekst musi minąć **koniec** cudzej linii odniesienia. |
 | `MinInsideLeaderPaperMm` | `4.0` | Dolna granica długości linii przy skracaniu wymiaru wewnętrznego. |
+| `InsideRayMarginPaperMm` | `15.0` | Zapas odcinka testu „droga do środka”, w mm **papieru** × skala. |
+| `OutsideSheetMarginPaperMm` | `12.0` | Tekst nigdy nie ląduje bliżej niż tyle od krawędzi arkusza. |
 | `RoundProfilePattern` | `^(RD\|RO\|D\|O)\d` | Które wycięcie liczy się jako **otwór** — po profilu części operacyjnej. |
 
 ### `OutwardSign` — kiedy zmienić

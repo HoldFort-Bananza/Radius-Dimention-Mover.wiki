@@ -35,6 +35,7 @@ Znaleziono 2 wymiar(ów) R oraz 5 opis(ów) (Mark).
 | `Wyrównano N wymiar(y) idące w stronę ...` | Wymiary z tej grupy zostały dociągnięte do najdalszego, żeby leżały w jednej linii. Brak tej linii = nie było grupy z co najmniej dwoma wymiarami w tę samą stronę. |
 | `(Distance na papierze = X przy skali S)` | Faktycznie zapisana wartość. `Distance` jest w mm **na papierze** — jeśli wygląda 5× za duża, sprawdź konwersję. |
 | `Wykryto N lini(i) wymiarowych jako przeszkody` | Ile linii wymiarowych program bierze pod uwagę, żeby nie wepchnąć tam opisu. **`0` przy rysunku z wymiarami = coś nie działa.** |
+| `Przycięto do arkusza: Xmm -> Ymm na papierze (tekst wychodził za kartkę)` | Zadziałał zacisk arkusza. Występuje na rysunkach dużych blach w małej skali, gdzie łańcuchy wymiarowe sięgają setek milimetrów. |
 | `Tekst wymiaru odsunięty / przyciągnięty o Xmm - nachodził na inny wymiar R` | Rozsunięto dwa kolidujące wymiary R. „Przyciągnięty” znaczy, że tekst jest **wewnątrz** części i kolizję rozwiązano skróceniem. |
 | `Dwa wymiary R nachodzą na siebie (Xmm), ale ... - zostawiono bez zmian` | Program **odmówił**: albo rozsunięcie wyprowadziłoby tekst za arkusz, albo oba teksty są wewnątrz i skrócenie nie daje wymaganego odstępu. Stan zostaje jak przed zmianą — zachowanie zamierzone. |
 | `Opis odsunięty o Xmm - prześwit Ymm` | Skorygowano; `Y` to najmniejszy prześwit od czegokolwiek w nowym miejscu. |

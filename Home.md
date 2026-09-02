@@ -25,7 +25,7 @@ Przeczytaj w tej kolejności — zajmie 15 minut i oszczędzi kilka dni:
 |---|---|---|
 | 1 | [Jak to działa](2-Algorytm) | Sedno: co program liczy i dlaczego tak |
 | 2 | [Fakty o API Tekli](3-API-Tekli) | Jednostki i to, czego API **nie** daje |
-| 3 | [Ślepe uliczki](4-Slepe-uliczki) | Czternaście podejść, które **nie** działają, z pomiarami |
+| 3 | [Ślepe uliczki](4-Slepe-uliczki) | Siedemnaście podejść, które **nie** działają, z pomiarami |
 
 ⚠️ **Trzeciej nie pomijaj.** Każde z tych podejść zostało zaimplementowane i
 przetestowane na żywych rysunkach. Bez tej listy prawdopodobnie powtórzysz
@@ -111,7 +111,7 @@ przyczyną większości problemów w historii tego projektu:
 ## Repozytorium
 
 - Kod: [github.com/HoldFort-Bananza/Radius-Dimention-Mover](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover)
-- Instalator: [Releases](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover/releases) — aktualnie **v1.8**
+- Instalator: [Releases](https://github.com/HoldFort-Bananza/Radius-Dimention-Mover/releases) — aktualnie **v1.9**
 
 > Wiki jest osobnym repozytorium git. Aktualizuje się ją **od razu po** commicie
 > w kodzie — nie da się tego zrobić w jednym commicie. Patrz

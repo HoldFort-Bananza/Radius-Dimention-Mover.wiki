@@ -120,9 +120,9 @@ Trzy zasady, które ta ścieżka musi spełniać:
 
 | Gdzie | Co |
 |---|---|
-| `RadiusDimensionMover.csproj` | `<Version>1.8.0</Version>` |
+| `RadiusDimensionMover.csproj` | `<Version>1.9.0</Version>` |
 | `installer/setup.iss` | `#define MyAppVersion "1.3"` |
-| GitHub | tag release `v1.8` |
+| GitHub | tag release `v1.9` |
 
 Rozjazd = błędne powiadomienie o aktualizacji (albo brak powiadomienia, gdy
 powinno być).

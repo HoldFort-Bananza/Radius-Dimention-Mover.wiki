@@ -551,6 +551,48 @@ nie ma łańcuchów wymiarowych do omijania.
 
 ---
 
+### 2e-ter. Przycięcie do arkusza — ostatni etap
+
+Odległość na zewnątrz bierze się **wyłącznie** z zasięgu linii wymiarowych i
+długo nic jej nie ograniczało:
+
+```csharp
+distanceModel = reachModel + OutsideClearancePaperMm * scale;   // i nic wiecej
+```
+
+Łańcuch odsunięty daleko wyprowadzał tekst **za kartkę**. Na `[31608]` (blacha
+600 × 967 w skali 1:10) linie sięgają **499 mm**, więc tekst leciał za nimi.
+
+Każdy plan jest teraz przycinany do krawędzi arkusza z marginesem 12 mm.
+Arkusz jest prostokątem wyrównanym do osi, więc dla każdej z czterech krawędzi
+wystarczy jedno równanie liniowe — wzór zamknięty, bez iteracji.
+
+#### ⚠️ Dlaczego to musi być OSTATNI etap
+
+Pierwsza wersja przycinała w `ComputePlan`, czyli **przed wyrównaniem**. A
+wyrównanie tylko **wydłuża**, więc bez trudu przekraczało limit:
+
+```
+Przyciete do arkusza: 53,1mm -> 48mm
+Wyrownano 2 wymiary idace w strone gory do jednej linii
+   (Distance = -66,1)   <- ten poszedl DALEJ niz przyciety
+```
+
+Kolejność potoku jest więc taka:
+
+```
+policz plany -> WYROWNAJ -> ROZSUN KOLIZJE -> PRZYTNIJ DO ARKUSZA -> zapisz
+```
+
+Tylko ostatni etap **skraca**, więc żaden wcześniejszy nie może go unieważnić.
+
+> To był **czwarty** raz, gdy zabezpieczenie zostało obejście przez późniejszy
+> etap potoku — pozostałe trzy opisują [Ślepe uliczki](4-Slepe-uliczki),
+> punkt 13. Reguła: **zabezpieczenie ograniczające odległość należy do końca
+> potoku, nie do miejsca, gdzie odległość jest pierwotnie liczona.**
+
+---
+
 ### 2f. Zapis
 
 ```csharp
